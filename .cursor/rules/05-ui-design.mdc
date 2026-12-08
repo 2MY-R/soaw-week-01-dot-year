@@ -1,0 +1,11 @@
+---
+description: UI design defaults to avoid generic AI-looking interfaces.
+globs: ["**/*.tsx", "**/*.css"]
+alwaysApply: false
+---
+# UI design defaults
+- Start from shadcn/ui components and its CSS variables/theme tokens; change tokens, not individual components.
+- Pick one deliberate font pairing and one accent colour per ship. Dark or light is chosen per project; support both only if cheap.
+- Avoid the generic AI look: purple gradients, Inter everywhere, nested cards, grey text on coloured backgrounds.
+- Accessibility basics: contrast, focus states, labels, tap targets of at least 44px.
+- If the Impeccable skill is installed, use `/impeccable shape` before building, and `audit` or `polish` before shipping.

@@ -1,0 +1,10 @@
+---
+description: Git branching and commit conventions for every ship repo.
+alwaysApply: true
+---
+# Git workflow
+- `main` = production (Vercel deploys from it). `dev` = integration. `feature/<slug>` branches come off `dev`.
+- Ship by merging `dev` into `main`. Tag the first release `v1.0.0` (or `v0.1.0` for repos/algorithms).
+- Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`. Small, frequent commits.
+- Never commit secrets. `.env*` files stay git-ignored; document needed variables in the README.
+- In the hub repo, committing straight to `main` is fine.

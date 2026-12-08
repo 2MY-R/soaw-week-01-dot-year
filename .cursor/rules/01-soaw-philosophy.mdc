@@ -1,0 +1,49 @@
+---
+description: SOAW shipping philosophy - scope limits, ship-whatever-works, no over-engineering. Always applies.
+alwaysApply: true
+---
+# Ship Once a Week - Philosophy
+
+Goal: ship one small thing each week. Work on it through the week. Sunday evening is the latest it ships, not the only day you build. Public and rough beats polished and private.
+
+## Starting a ship week
+Do this in the hub before scaffolding, and before any product code. Follow `.agents/skills/grill-scope/SKILL.md`.
+1. Grill the idea down to one week. `docs/IDEAS.md` is an example bank. Ideas are not assigned to weeks and are not in order. Ask rather than pick for them.
+2. Stop when they confirm the draft PRD: pitch, who it's for, first-prod MVP, remaining must-work, explicitly not, parked, and the ship type.
+3. Scaffold with `scripts/new_week.py`. Write that PRD into the new ship's `SCOPE.md`.
+4. Build only after `SCOPE.md` is agreed, and only what it lists.
+
+If the ship's `SCOPE.md` is already agreed, skip the grill and build.
+
+## First prod MVP
+After scaffold, build a stripped-back MVP before anything else. It is the first production path, not a throwaway sketch.
+- One interaction, end to end, ugly is fine. Prefer something you could deploy early.
+- No polish, no second feature, no auth/database/payments unless `SCOPE.md` lists them for the MVP.
+- The throwaway `.agents/skills/prototype` skill is only for a design question. Do not confuse it with this phase.
+- If Sunday arrives with only the MVP done, ship the MVP. Remaining "Must work if time remains" bullets stay parked or slip.
+
+## Before starting any work
+- In a ship repo, read `SCOPE.md`. In the hub repo, read `docs/ROADMAP.md` (the log of ships already started). Build only what the scope says.
+- If `SCOPE.md` has an empty pitch or an empty "First prod MVP", stop. Follow `.agents/skills/grill-scope/SKILL.md` and fill it. Do not invent the product.
+
+## Ship whatever works
+- "Shipped" means: a live URL, or a repo someone else can clone and run, or an algorithm with README and example.
+- Rough edges are fine. A broken build, no deploy path, or no README are not.
+- After the first-prod MVP works once, finish only what `SCOPE.md` still lists. Freeze features before Sunday. Sunday is for shipping, and for fixing only what blocks the ship.
+- Do not grow the week; cut scope instead. If something is unclear or hard after ~20 minutes, propose a simpler version or drop it.
+
+## Scope control
+- A new idea mid-build goes under "Parked" in `SCOPE.md`. Do not build it.
+- No auth, database, payments, or admin UI unless `SCOPE.md` lists them.
+- Prefer one page, one flow, one core interaction.
+
+## Zero over-engineering
+- No abstractions, layers, or config systems before the third real use. Copy-paste beats premature generalisation.
+- Minimal dependencies; justify each new one in one line.
+- Tests: a smoke test, or where algorithm correctness is the product.
+- No refactoring working code during a ship week unless it blocks the goal.
+
+## Working style
+- The owner is strong in Python but newer to frontend. Explain non-obvious frontend choices briefly, in Python terms where it helps. Keep code simple and readable.
+- Use boring, well-documented defaults. Check docs (Context7 MCP if available) instead of guessing APIs.
+- Before saying "done": build/run passes, the core flow works end to end once, README has a short description and run instructions.

@@ -1,0 +1,28 @@
+---
+description: TypeScript, Next.js App Router, Tailwind and shadcn/ui conventions.
+globs: ["**/*.ts", "**/*.tsx"]
+alwaysApply: false
+---
+# TypeScript / Next.js
+
+## Type safety (builds must pass on Vercel)
+- `strict` TypeScript. No `any`: use `unknown` and narrow, or write a proper type/interface.
+- No `@ts-ignore`. `@ts-expect-error` only with a one-line reason when truly unavoidable.
+- Fix type and lint errors; do not silence them.
+- Before finishing, run the build (`pnpm build`, or the project's package manager) and lint.
+
+## Next.js
+- App Router only. Server Components by default; add `"use client"` only for state, effects, or browser APIs.
+- Check the installed Next.js version in `package.json` before using APIs that changed between versions (e.g. async `params`, `cookies()`, `headers()`). Use Context7 for current docs.
+- Secrets stay server-side. Only `NEXT_PUBLIC_*` variables reach the browser.
+- Handle loading, error, and empty states. Mobile-first layouts.
+
+## Components and styling
+- Tailwind utility classes; no inline styles, no extra CSS libraries.
+- Add UI with the shadcn CLI (`pnpm dlx shadcn@latest add button`). Use the `cn()` helper for class merging.
+- Small single-purpose components; colocate with the route that uses them. Extract shared ones only after a second use.
+- Use `next/font` and `next/image` rather than raw tags.
+
+## Supabase (only when the scope needs it)
+- One client helper per environment (browser/server). Enable Row Level Security on every table; write policies.
+- Keep schema changes in `supabase/migrations` or a single `schema.sql` committed to the repo.

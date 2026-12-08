@@ -1,0 +1,17 @@
+---
+description: Python standards for SOAW utilities, algorithm repos, and backend scripts.
+globs: ["**/*.py"]
+alwaysApply: false
+---
+# Python
+
+- Write 3.11+ compatible code. The owner's local interpreter is 3.14. If a dependency has no 3.14 wheels, say so and pin the project (`uv python pin 3.13`).
+- Use `uv` (`uv add`, `uv run`) with `pyproject.toml`. No `requirements.txt` unless a host requires it.
+- Type hints on public functions; built-in generics (`list[str]`, `X | None`); `pathlib.Path`; f-strings; dataclasses (Pydantic only for external data or FastAPI).
+- Always pass `encoding="utf-8"` when opening text files (the owner is on Windows).
+- `ruff` for lint and format. Keep logic pure and separate from I/O so algorithms are testable.
+- CLIs: stdlib `argparse` unless more is justified; `main()` guarded by `if __name__ == "__main__":`.
+- Specific exceptions only, no bare `except:`. Clear error messages.
+- Secrets come from environment variables, never hardcoded.
+- FastAPI or Vercel Python functions only when the ship needs a server. Start with one file.
+- Tests: pytest. A smoke test plus tests for the core algorithm.

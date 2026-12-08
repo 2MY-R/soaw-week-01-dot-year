@@ -1,0 +1,18 @@
+---
+description: Ship agents follow ponytail and the mattpocock code skills. Always applies.
+alwaysApply: true
+---
+# No code slop
+
+On any coding task, read and follow these skills before writing or editing code. They stay on for the session.
+
+- `.agents/skills/ponytail/SKILL.md` at **full**. Smallest complete change. One small test for new non-trivial logic.
+- `.agents/skills/codebase-design/SKILL.md` when adding or changing a module. Deep module: a lot of behaviour behind a small interface.
+- `.agents/skills/tdd/SKILL.md` when the change is a behaviour with an input and an output (logic, transform, validation, algorithm). Red, then green, one slice at a time. The seam is the public behaviour in `SCOPE.md`. UI layout and glue get a smoke check, not a TDD ceremony.
+- `.agents/skills/diagnosing-bugs/SKILL.md` when something is broken or slow.
+- `.agents/skills/prototype/SKILL.md` only when a design question needs a throwaway sketch. That is not the first-prod MVP phase. The MVP is real product code: the thinnest shippable path in `SCOPE.md`.
+- `.agents/skills/code-review/SKILL.md` before calling the code done: apply its standards smell baseline in this session. `SCOPE.md` is the spec.
+
+Ponytail decides how much code. The mattpocock skills decide the shape and the check. The smaller change that still has a real check wins.
+
+Do not start an issue tracker, ticket graph, glossary, or ADR. Do not run `setup-matt-pocock-skills`. Do not spawn review sub-agents.

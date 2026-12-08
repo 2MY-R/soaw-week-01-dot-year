@@ -1,0 +1,13 @@
+---
+description: Context for this specific ship. Always applies.
+alwaysApply: true
+---
+# This repo is SOAW week 01: Dot Year
+- Standalone ship repo created by the ship-once-a-week hub. Type: web.
+- SCOPE.md is this week's PRD. If the pitch or "First prod MVP" is empty, stop. Fill it with the user before writing product code.
+- After SCOPE.md is agreed, build the first-prod MVP before polish or remaining must-work bullets.
+- Read SCOPE.md before doing anything and build only what it lists. New ideas go under "Parked".
+- If SCOPE.md is empty, follow .agents/skills/grill-scope/SKILL.md before any product code.
+- Follow .cursor/rules/06-no-slop.mdc on every coding task: ponytail at full, plus the mattpocock skills it names.
+- Branching: work on feature/* branches off dev; merge dev into main to ship (main deploys).
+- Ship whatever works: a rough shipped thing beats a polished unshipped one.
