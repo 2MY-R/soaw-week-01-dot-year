@@ -15,28 +15,32 @@ One person, on their phone, keeping a private picture of how the year felt.
 
 The stripped-back path you build first. It must be shippable on its own if the week runs out.
 
-- The page shows a grid of 365 dots for the current calendar year, and tapping a dot sets, changes, or clears its mood colour from a small fixed set.
+- Sign in with an email magic link before colouring.
+- The page shows a grid of 365 dots for the current calendar year, and tapping a dot sets, changes, or clears its mood colour.
+- Colours load and save for that signed-in user (same year on another browser).
 - One action saves the whole grid as an image.
 
 ## Must work if time remains
 
-- Close the page and open it again on the same phone, and the colours are still there.
+- Sign out and sign back in as the same person, and the colours are still there.
 
 ## Explicitly NOT this week
 
-- Syncing the grid to another device.
 - More than one year.
 - Words on a day.
 - Stats, or a second screen.
 - A link that opens someone else's grid.
+- Passwords or OAuth providers (Google/Apple).
+- Merging a pre-login local draft into a signed-in year.
 
 ## Parked ideas
 
-- Accounts and streaks, as a later iteration after this MVP prototype is solid.
+- Accounts polish and streaks, after this path is solid.
 - Picking a year other than the current one.
 - Custom mood names and colours.
 - A 366th dot for leap years.
 - Anything beyond one saved image.
+- Claiming colours made before sign-in.
 
 ## Lessons learned (fill in at the end)
 
