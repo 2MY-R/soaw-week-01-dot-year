@@ -69,7 +69,7 @@ export function SignIn({ authError }: { authError?: boolean }) {
       {sent ? (
         <form onSubmit={verifyCode} className="flex flex-col gap-3">
           <p className="text-sm text-stone-600">
-            Enter the 6-digit code sent to <strong>{email.trim()}</strong>.
+            Enter the code sent to <strong>{email.trim()}</strong>.
           </p>
           <label className="flex flex-col gap-1 text-sm text-stone-600">
             Code
@@ -78,11 +78,11 @@ export function SignIn({ authError }: { authError?: boolean }) {
               name="token"
               inputMode="numeric"
               autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={8}
+              pattern="[0-9]{6,10}"
+              maxLength={10}
               required
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-center font-mono text-xl tracking-widest text-stone-900 outline-none focus:border-stone-500"
               autoFocus
             />
