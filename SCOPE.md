@@ -15,7 +15,7 @@ One person, on their phone, keeping a private picture of how the year felt.
 
 The stripped-back path you build first. It must be shippable on its own if the week runs out.
 
-- Sign in with an email magic link before colouring.
+- Sign in with an email one-time code before colouring.
 - The page shows a grid of 365 dots for the current calendar year, and tapping a dot sets, changes, or clears its mood colour.
 - Colours load and save for that signed-in user (same year on another browser).
 - One action saves the whole grid as an image.
