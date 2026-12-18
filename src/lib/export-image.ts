@@ -13,6 +13,13 @@ export async function exportPng(moods: Mood[], year: number, view: View): Promis
   const fg = cssVar("--foreground", "#1c1917");
   const muted = cssVar("--muted-foreground", "#78716c");
   const empty = cssVar("--dot-empty", "#dfe1e5");
+  // Same families the page renders with (next/font names), so canvas text matches the app.
+  const heading = getComputedStyle(document.querySelector(".font-heading") ?? document.body).fontFamily;
+  const sans = getComputedStyle(document.body).fontFamily;
+  await Promise.all([
+    document.fonts.load(`600 18px ${heading}`),
+    document.fonts.load(`500 8px ${sans}`),
+  ]);
 
   const months = view === "months";
   const dot = 14;
@@ -34,7 +41,7 @@ export async function exportPng(moods: Mood[], year: number, view: View): Promis
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = fg;
-  ctx.font = "600 18px system-ui, sans-serif";
+  ctx.font = `600 18px ${heading}`;
   ctx.fillText(`Dot Year ${year}`, pad, pad + 18);
 
   const top = pad + titleH;
@@ -48,7 +55,7 @@ export async function exportPng(moods: Mood[], year: number, view: View): Promis
   }
 
   if (months) {
-    ctx.font = "500 8px system-ui, sans-serif";
+    ctx.font = `500 8px ${sans}`;
     ctx.globalAlpha = 0.6;
     ctx.fillStyle = muted;
     ctx.strokeStyle = muted;
