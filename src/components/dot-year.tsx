@@ -35,13 +35,6 @@ import { deleteAllMoods, fetchYearMoods, upsertYearMoods } from "@/lib/year-mood
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
-const STATUS_TEXT: Record<SaveStatus, string> = {
-  idle: "",
-  saving: "Saving…",
-  saved: "Saved",
-  error: "Could not save. Check your connection.",
-};
-
 function supabaseConfigured() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
@@ -431,12 +424,11 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
             </Button>
           ))}
         </div>
-        <p
-          className={`text-xs ${status === "error" ? "text-destructive" : "text-muted-foreground"}`}
-          role="status"
-        >
-          {STATUS_TEXT[status]}
-        </p>
+        {status === "error" && (
+          <p className="text-xs text-destructive" role="status">
+            Could not save. Check your connection.
+          </p>
+        )}
       </div>
 
       {view !== "year" && (
