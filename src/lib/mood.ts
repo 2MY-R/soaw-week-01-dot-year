@@ -17,6 +17,39 @@ export function dayLabel(year: number, index: number): string {
   return `${date} · day ${day}`;
 }
 
+/** Years with a grid for this account: sign-up year → now, newest first. */
+export function yearsSince(createdAt: string | undefined, now: Date): number[] {
+  const current = now.getFullYear();
+  const parsed = createdAt ? new Date(createdAt).getFullYear() : current;
+  const first = Number.isNaN(parsed) ? current : Math.min(parsed, current);
+  return Array.from({ length: current - first + 1 }, (_, i) => current - i);
+}
+
+/** Day index of `now` within `year`, or -1 when `now` is another year. */
+export function todayIndex(year: number, now: Date): number {
+  if (now.getFullYear() !== year) return -1;
+  const midnight = new Date(year, now.getMonth(), now.getDate());
+  return Math.round((midnight.getTime() - new Date(year, 0, 1).getTime()) / 86_400_000);
+}
+
+export function isFutureDay(year: number, index: number, now: Date): boolean {
+  const current = now.getFullYear();
+  if (year !== current) return year > current;
+  return index > todayIndex(year, now);
+}
+
+export type MonthRow = { label: string; start: number; end: number };
+
+/** Index ranges [start, end) per month, clamped to the 365-dot year. */
+export function monthRows(year: number): MonthRow[] {
+  return Array.from({ length: 12 }, (_, m) => {
+    const start = todayIndex(year, new Date(year, m, 1));
+    const end = Math.min(todayIndex(year, new Date(year, m + 1, 0)) + 1, YEAR_DAYS);
+    const label = new Date(year, m, 1).toLocaleDateString("en-GB", { month: "short" });
+    return { label, start, end };
+  });
+}
+
 /** Must match the CSS `conic-gradient` stops so swatch ≡ colour under the handle. */
 export const WHEEL_SAT = 0.85;
 export const WHEEL_LIGHT = 0.48;
