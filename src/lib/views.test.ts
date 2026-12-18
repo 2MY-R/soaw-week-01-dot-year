@@ -51,13 +51,13 @@ describe("periodTitle", () => {
 });
 
 describe("yearStats", () => {
-  it("counts coloured days, days left and % of the year gone", () => {
+  it("counts filled days, % of days so far filled and % of the year remaining", () => {
     const moods = emptyYear();
-    moods[0] = "#ff0000";
-    moods[5] = "#00ff00";
-    const now = new Date(2026, 11, 18);
-    assert.deepEqual(yearStats(moods, 2026, now), { coloured: 2, daysLeft: 13, percentGone: 96 });
-    assert.deepEqual(yearStats(moods, 2025, now), { coloured: 2, daysLeft: 0, percentGone: 100 });
+    for (let i = 0; i < 88; i++) moods[i] = "#ff0000";
+    const now = new Date(2026, 11, 18); // day 352 of 365
+    assert.deepEqual(yearStats(moods, 2026, now), { filled: 88, percentFilled: 25, percentRemaining: 4 });
+    assert.deepEqual(yearStats(moods, 2025, now), { filled: 88, percentFilled: 24, percentRemaining: 0 });
+    assert.deepEqual(yearStats(emptyYear(), 2027, now), { filled: 0, percentFilled: 0, percentRemaining: 100 });
   });
 });
 

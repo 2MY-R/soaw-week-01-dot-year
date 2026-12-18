@@ -381,9 +381,9 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
 
       {stats && (
         <div className="flex gap-2">
-          <Stat label="Coloured" value={String(stats.coloured)} />
-          <Stat label="Days left" value={String(stats.daysLeft)} />
-          <Stat label="Year gone" value={`${stats.percentGone}%`} />
+          <Stat label="Days filled" value={String(stats.filled)} />
+          <Stat label="% Filled" value={`${stats.percentFilled}%`} />
+          <Stat label="% Remaining" value={`${stats.percentRemaining}%`} />
         </div>
       )}
 

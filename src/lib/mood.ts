@@ -91,14 +91,15 @@ export function yearStats(
   moods: Mood[],
   year: number,
   now: Date,
-): { coloured: number; daysLeft: number; percentGone: number } {
-  const coloured = moods.filter(Boolean).length;
+): { filled: number; percentFilled: number; percentRemaining: number } {
+  const filled = moods.filter(Boolean).length;
   const current = now.getFullYear();
   const passed = year < current ? YEAR_DAYS : year > current ? 0 : todayIndex(year, now) + 1;
   return {
-    coloured,
-    daysLeft: YEAR_DAYS - passed,
-    percentGone: Math.round((passed / YEAR_DAYS) * 100),
+    filled,
+    // Share of the days so far (today included) that have a colour.
+    percentFilled: passed ? Math.round((filled / passed) * 100) : 0,
+    percentRemaining: Math.round(((YEAR_DAYS - passed) / YEAR_DAYS) * 100),
   };
 }
 
