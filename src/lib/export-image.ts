@@ -14,16 +14,15 @@ export async function exportPng(moods: Mood[], year: number, view: View): Promis
   const muted = cssVar("--muted-foreground", "#78716c");
   const empty = cssVar("--dot-empty", "#dfe1e5");
 
+  const months = view === "months";
   const dot = 14;
   const gap = 4;
+  const rowGap = months ? 14 : gap;
   const pad = 24;
-  const titleH = 36;
-  const labelW = view === "months" ? 34 : 0;
-  const rows = view === "months" ? monthRows(year) : null;
-  const cols = rows ? 31 : GRID_COLS;
-  const rowCount = rows ? rows.length : Math.ceil(YEAR_DAYS / GRID_COLS);
-  const width = pad * 2 + labelW + cols * dot + (cols - 1) * gap;
-  const height = pad * 2 + titleH + rowCount * dot + (rowCount - 1) * gap;
+  const titleH = months ? 46 : 36;
+  const rowCount = Math.ceil(YEAR_DAYS / GRID_COLS);
+  const width = pad * 2 + GRID_COLS * dot + (GRID_COLS - 1) * gap;
+  const height = pad * 2 + titleH + rowCount * dot + (rowCount - 1) * rowGap;
 
   const canvas = document.createElement("canvas");
   canvas.width = width * 2;
@@ -39,24 +38,32 @@ export async function exportPng(moods: Mood[], year: number, view: View): Promis
   ctx.fillText(`Dot Year ${year}`, pad, pad + 18);
 
   const top = pad + titleH;
-  const drawDot = (i: number, col: number, row: number) => {
-    const x = pad + labelW + col * (dot + gap) + dot / 2;
-    const y = top + row * (dot + gap) + dot / 2;
+  for (let i = 0; i < YEAR_DAYS; i++) {
+    const x = pad + (i % GRID_COLS) * (dot + gap);
+    const y = top + Math.floor(i / GRID_COLS) * (dot + rowGap);
     ctx.beginPath();
-    ctx.arc(x, y, dot / 2, 0, Math.PI * 2);
+    ctx.arc(x + dot / 2, y + dot / 2, dot / 2, 0, Math.PI * 2);
     ctx.fillStyle = moods[i] ?? empty;
     ctx.fill();
-  };
+  }
 
-  if (rows) {
-    ctx.font = "500 11px system-ui, sans-serif";
-    rows.forEach((r, row) => {
-      ctx.fillStyle = muted;
-      ctx.fillText(r.label, pad, top + row * (dot + gap) + dot / 2 + 4);
-      for (let i = r.start; i < r.end; i++) drawDot(i, i - r.start, row);
-    });
-  } else {
-    for (let i = 0; i < YEAR_DAYS; i++) drawDot(i, i % GRID_COLS, Math.floor(i / GRID_COLS));
+  if (months) {
+    ctx.font = "500 8px system-ui, sans-serif";
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = muted;
+    ctx.strokeStyle = muted;
+    ctx.lineWidth = 1;
+    for (const { start, label } of monthRows(year)) {
+      const x = pad + (start % GRID_COLS) * (dot + gap);
+      const y = top + Math.floor(start / GRID_COLS) * (dot + rowGap);
+      ctx.fillText(label, x, y - 4);
+      if (start === 0) continue;
+      ctx.beginPath();
+      ctx.moveTo(x - gap / 2 - 2, y + dot + 2);
+      ctx.lineTo(x - gap / 2 + 2, y - 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
