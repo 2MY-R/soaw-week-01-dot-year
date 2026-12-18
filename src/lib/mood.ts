@@ -40,6 +40,78 @@ export function isFutureDay(year: number, index: number, now: Date): boolean {
 
 export type MonthRow = { label: string; start: number; end: number };
 
+export type View = "year" | "month" | "week" | "day";
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const dateOf = (year: number, index: number) => new Date(year, 0, index + 1);
+const inYear = (i: number) => i >= 0 && i < YEAR_DAYS;
+
+/** 0 = Monday … 6 = Sunday. */
+export function weekdayOf(year: number, index: number): number {
+  return (dateOf(year, index).getDay() + 6) % 7;
+}
+
+/** Calendar cells for a month, Monday-first; null pads the first and last week. */
+export function monthCells(year: number, month: number): (number | null)[] {
+  const { start, end } = monthRows(year)[month];
+  const cells: (number | null)[] = Array(weekdayOf(year, start)).fill(null);
+  for (let i = start; i < end; i++) cells.push(i);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+/** Mon..Sun around `index`; days outside this year are null. */
+export function weekCells(year: number, index: number): (number | null)[] {
+  const monday = index - weekdayOf(year, index);
+  return Array.from({ length: 7 }, (_, d) => (inYear(monday + d) ? monday + d : null));
+}
+
+/** Next/previous period's anchor day, or null at the year's edge. */
+export function shiftAnchor(view: View, year: number, index: number, dir: 1 | -1): number | null {
+  if (view === "month") {
+    const month = dateOf(year, index).getMonth() + dir;
+    if (month < 0 || month > 11) return null;
+    return monthRows(year)[month].start;
+  }
+  const next = index + dir * (view === "week" ? 7 : view === "day" ? 1 : 0);
+  return view !== "year" && inYear(next) ? next : null;
+}
+
+export function periodTitle(view: View, year: number, index: number): string {
+  const d = dateOf(year, index);
+  const long = (x: Date) =>
+    `${x.getDate()} ${x.toLocaleDateString("en-GB", { month: "short" })} ${x.getFullYear()}`;
+  if (view === "year") return String(year);
+  if (view === "month") return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  if (view === "week") return `Week of ${long(new Date(year, 0, index + 1 - weekdayOf(year, index)))}`;
+  return `${WEEKDAYS[weekdayOf(year, index)]} ${long(d)}`;
+}
+
+export function yearStats(
+  moods: Mood[],
+  year: number,
+  now: Date,
+): { coloured: number; daysLeft: number; percentGone: number } {
+  const coloured = moods.filter(Boolean).length;
+  const current = now.getFullYear();
+  const passed = year < current ? YEAR_DAYS : year > current ? 0 : todayIndex(year, now) + 1;
+  return {
+    coloured,
+    daysLeft: YEAR_DAYS - passed,
+    percentGone: Math.round((passed / YEAR_DAYS) * 100),
+  };
+}
+
+/** Distinct colours, most recently dated first. */
+export function recentColours(moods: Mood[], limit: number): string[] {
+  const out: string[] = [];
+  for (let i = moods.length - 1; i >= 0 && out.length < limit; i--) {
+    const m = moods[i];
+    if (m && !out.includes(m)) out.push(m);
+  }
+  return out;
+}
+
 /** Index ranges [start, end) per month, clamped to the 365-dot year. */
 export function monthRows(year: number): MonthRow[] {
   return Array.from({ length: 12 }, (_, m) => {

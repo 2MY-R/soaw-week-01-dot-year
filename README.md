@@ -2,9 +2,11 @@
 
 A phone page of 365 dots for your year. Sign in with an email code, tap a day to inspect it, tap again (or "Colour this day") to colour its mood, then save or share the grid as an image. Colours sync for your account.
 
-- Pick any year from the one you signed up in to now.
-- Grid or Months layout, and Light / Dark / Auto theme (both remembered per device).
-- Today is ringed; future days are locked.
+- Pick any year from the one you signed up in to now (chips for this and last year).
+- Year / Month / Week / Day views with prev/next, plus label toggles (month marks, weekdays, dates, hex codes) remembered per device.
+- At-a-glance stats (coloured, days left, % of year gone) and one-tap recent colours.
+- Export the current view as a Story, Lock Screen, Square post, or print-ready A4 / Letter page.
+- Light / Dark / Auto theme. Today glows; future days are locked.
 - "Delete my data" removes every saved colour.
 
 **Live:** https://soaw-week-01-dot-year.vercel.app

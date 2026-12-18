@@ -1,0 +1,73 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  monthCells,
+  periodTitle,
+  recentColours,
+  shiftAnchor,
+  weekCells,
+  yearStats,
+  emptyYear,
+} from "./mood.ts";
+
+// 2026: 1 Jan is a Thursday, 1 Feb is a Sunday.
+describe("monthCells", () => {
+  it("pads the first week so days sit under Mon..Sun", () => {
+    const jan = monthCells(2026, 0);
+    assert.deepEqual(jan.slice(0, 4), [null, null, null, 0]);
+    assert.equal(jan.filter((c) => c !== null).length, 31);
+    assert.equal(jan.length % 7, 0);
+    const feb = monthCells(2026, 1);
+    assert.equal(feb.indexOf(31), 6);
+  });
+});
+
+describe("weekCells", () => {
+  it("is Mon..Sun around the day, null outside the year", () => {
+    assert.deepEqual(weekCells(2026, 0), [null, null, null, 0, 1, 2, 3]);
+    assert.deepEqual(weekCells(2026, 351), [347, 348, 349, 350, 351, 352, 353]);
+    assert.deepEqual(weekCells(2026, 364), [361, 362, 363, 364, null, null, null]);
+  });
+});
+
+describe("shiftAnchor", () => {
+  it("moves by a month, week or day, and stops at the year's edges", () => {
+    assert.equal(shiftAnchor("month", 2026, 40, 1), 59); // mid Feb -> 1 Mar
+    assert.equal(shiftAnchor("month", 2026, 40, -1), 0); // -> 1 Jan
+    assert.equal(shiftAnchor("month", 2026, 10, -1), null);
+    assert.equal(shiftAnchor("week", 2026, 10, 1), 17);
+    assert.equal(shiftAnchor("week", 2026, 2, -1), null);
+    assert.equal(shiftAnchor("day", 2026, 364, 1), null);
+  });
+});
+
+describe("periodTitle", () => {
+  it("names the period for each view", () => {
+    assert.equal(periodTitle("year", 2026, 70), "2026");
+    assert.equal(periodTitle("month", 2026, 70), "March 2026");
+    assert.equal(periodTitle("week", 2026, 0), "Week of 29 Dec 2025");
+    assert.equal(periodTitle("day", 2026, 351), "Fri 18 Dec 2026");
+  });
+});
+
+describe("yearStats", () => {
+  it("counts coloured days, days left and % of the year gone", () => {
+    const moods = emptyYear();
+    moods[0] = "#ff0000";
+    moods[5] = "#00ff00";
+    const now = new Date(2026, 11, 18);
+    assert.deepEqual(yearStats(moods, 2026, now), { coloured: 2, daysLeft: 13, percentGone: 96 });
+    assert.deepEqual(yearStats(moods, 2025, now), { coloured: 2, daysLeft: 0, percentGone: 100 });
+  });
+});
+
+describe("recentColours", () => {
+  it("lists distinct colours, latest day first", () => {
+    const moods = emptyYear();
+    moods[1] = "#aaaaaa";
+    moods[3] = "#bbbbbb";
+    moods[7] = "#aaaaaa";
+    assert.deepEqual(recentColours(moods, 5), ["#aaaaaa", "#bbbbbb"]);
+    assert.deepEqual(recentColours(moods, 1), ["#aaaaaa"]);
+  });
+});
