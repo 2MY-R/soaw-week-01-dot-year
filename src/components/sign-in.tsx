@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { devLoginEnabled } from "@/lib/dev-store";
 import { createClient } from "@/lib/supabase/client";
 
 const RESEND_SECONDS = 60;
@@ -39,7 +40,13 @@ function ExampleGrid() {
   );
 }
 
-export function SignIn({ authError }: { authError?: boolean }) {
+export function SignIn({
+  authError,
+  onDevSignIn,
+}: {
+  authError?: boolean;
+  onDevSignIn: () => void;
+}) {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
@@ -109,6 +116,12 @@ export function SignIn({ authError }: { authError?: boolean }) {
       </header>
 
       <ExampleGrid />
+
+      {devLoginEnabled && (
+        <Button type="button" size="lg" variant="secondary" className="w-full" onClick={onDevSignIn}>
+          Sign in (localhost, no email)
+        </Button>
+      )}
 
       {sent ? (
         <form onSubmit={verifyCode} className="flex flex-col gap-3">
