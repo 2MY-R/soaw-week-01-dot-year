@@ -224,8 +224,8 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     const shadows: string[] = [];
     if (isSelected) shadows.push("0 0 0 2px var(--page)", "0 0 0 3.5px var(--foreground)");
     if (i === today) {
-      // Thin soft halo just outside the edge, so the dot itself stays flat.
-      const halo = mood ?? "var(--foreground)";
+      // Thin soft halo just outside the edge; neutral so it reads on any mood colour.
+      const halo = "var(--foreground)";
       shadows.push(
         `0 0 0 1px color-mix(in oklch, ${halo} 12%, transparent)`,
         `0 0 8px 1px color-mix(in oklch, ${halo} 12%, transparent)`,
