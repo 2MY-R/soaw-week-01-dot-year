@@ -33,3 +33,11 @@ export async function upsertYearMoods(
 
   if (error) throw error;
 }
+
+export async function deleteAllMoods(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<void> {
+  const { error } = await supabase.from("year_moods").delete().eq("user_id", userId);
+  if (error) throw error;
+}
