@@ -29,12 +29,7 @@ import {
   type Mood,
   type View,
 } from "@/lib/mood";
-import {
-  DEV_USER,
-  clearLocalMoods,
-  fetchLocalMoods,
-  saveLocalMoods,
-} from "@/lib/dev-store";
+import { DEV_USER, clearLocalMoods, fetchLocalMoods, saveLocalMoods } from "@/lib/dev-store";
 import { createClient } from "@/lib/supabase/client";
 import { deleteAllMoods, fetchYearMoods, upsertYearMoods } from "@/lib/year-moods";
 
@@ -48,14 +43,16 @@ const STATUS_TEXT: Record<SaveStatus, string> = {
 };
 
 function supabaseConfigured() {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  );
+  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
 const VIEWS: View[] = ["year", "month", "week", "day"];
-const DEFAULT_LABELS: Labels = { months: false, dates: true, weekdays: true, hex: false };
+const DEFAULT_LABELS: Labels = {
+  months: false,
+  dates: true,
+  weekdays: true,
+  hex: false,
+};
 /** Which label toggles make sense in each view. */
 const VIEW_LABELS: Record<View, (keyof Labels)[]> = {
   year: ["months"],
@@ -77,7 +74,10 @@ function readView(): View {
 
 function readLabels(): Labels {
   try {
-    return { ...DEFAULT_LABELS, ...JSON.parse(localStorage.getItem("labels") ?? "{}") };
+    return {
+      ...DEFAULT_LABELS,
+      ...JSON.parse(localStorage.getItem("labels") ?? "{}"),
+    };
   } catch {
     return DEFAULT_LABELS;
   }
@@ -86,15 +86,6 @@ function readLabels(): Labels {
 function readFormat(): Format {
   const f = localStorage.getItem("format");
   return FORMAT_OPTIONS.some((o) => o.value === f) ? (f as Format) : "story";
-}
-
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="flex flex-1 flex-col gap-1 rounded-xl border border-border/70 px-3 py-2.5">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className={`text-2xl font-light tabular-nums ${tone ?? ""}`}>{value}</span>
-    </div>
-  );
 }
 
 function Chip({
@@ -156,8 +147,8 @@ export function DotYear() {
         <p className="text-sm text-muted-foreground">
           Add <code className="text-foreground">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
           <code className="text-foreground">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
-          <code className="text-foreground">.env.local</code>, then run the SQL migrations
-          (see README).
+          <code className="text-foreground">.env.local</code>, then run the SQL migrations (see
+          README).
         </p>
       </div>
     );
@@ -314,7 +305,10 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     // Past: filled, borderless. Future: hollow ring. Today: soft glow.
     const style: CSSProperties = future
       ? { backgroundColor: "transparent", borderColor: "var(--dot-border)" }
-      : { backgroundColor: mood ?? "var(--dot-empty)", borderColor: "transparent" };
+      : {
+          backgroundColor: mood ?? "var(--dot-empty)",
+          borderColor: "transparent",
+        };
     const shadows: string[] = [];
     if (isSelected) shadows.push("0 0 0 2px var(--page)", "0 0 0 3.5px var(--foreground)");
     if (i === today) {
@@ -346,7 +340,31 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between gap-2">
         <p className="font-heading text-3xl font-semibold tracking-tight">Dot Year</p>
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-end gap-1">
+          <div className="flex items-center gap-1" role="group" aria-label="Year">
+            {years.slice(0, 2).map((y) => (
+              <Chip key={y} active={year === y} onClick={() => changeYear(y)}>
+                {y}
+              </Chip>
+            ))}
+            {years.length > 2 && (
+              <select
+                aria-label="Older year"
+                value={years.indexOf(year) >= 2 ? year : ""}
+                onChange={(e) => changeYear(Number(e.target.value))}
+                className="h-6 rounded-full border border-border/70 bg-background px-2 text-xs"
+              >
+                <option value="" disabled>
+                  Older
+                </option>
+                {years.slice(2).map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
           <ThemeToggle />
           <Button type="button" variant="ghost" size="sm" onClick={onSignOut}>
             Sign out
@@ -354,78 +372,48 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Year">
-        {years.slice(0, 2).map((y) => (
-          <Chip key={y} active={year === y} onClick={() => changeYear(y)}>
-            {y}
-          </Chip>
-        ))}
-        {years.length > 2 && (
-          <select
-            aria-label="Older year"
-            value={years.indexOf(year) >= 2 ? year : ""}
-            onChange={(e) => changeYear(Number(e.target.value))}
-            className="h-6 rounded-full border border-border/70 bg-background px-2 text-xs"
-          >
-            <option value="" disabled>
-              Older
-            </option>
-            {years.slice(2).map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
       {stats && (
-        <div className="flex gap-2">
-          <Stat label="Days filled" value={String(stats.filled)} />
-          <Stat label="% Filled" value={`${stats.percentFilled}%`} />
-          <Stat label="% Remaining" value={`${stats.percentRemaining}%`} />
-        </div>
+        <p className="-mt-2 text-sm text-muted-foreground">
+          <span className="text-foreground tabular-nums">{stats.filled}</span>{" "}
+          {stats.filled === 1 ? "day" : "days"} filled ·{" "}
+          <span className="text-foreground tabular-nums">{stats.percentFilled}%</span> filled ·{" "}
+          <span className="text-foreground tabular-nums">{stats.percentRemaining}%</span> remaining
+        </p>
       )}
 
-      <div className="flex min-h-32 flex-col items-center justify-center gap-1.5 text-center">
-        {parts ? (
-          <>
-            <p
-              className="font-heading text-6xl font-semibold tracking-tight"
-              style={{ color: selectedMood ?? undefined }}
-            >
-              {parts.day}
-            </p>
-            <p className="flex items-center gap-2 text-base text-muted-foreground">
-              {parts.date}
-              <span
-                className="inline-block size-3 rounded-full border"
-                style={{
-                  backgroundColor: selectedMood ?? "var(--dot-empty)",
-                  borderColor: selectedMood ? "transparent" : "var(--dot-border)",
-                }}
-                aria-hidden
-              />
-              <span className={selectedMood ? "font-mono text-sm uppercase" : "text-sm"}>
-                {selectedMood ?? "No colour"}
-              </span>
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={!moods}
-              onClick={() => openWheel(selected!)}
-            >
-              Colour this day
-            </Button>
-          </>
-        ) : (
-          <p className="max-w-64 text-sm text-muted-foreground">
-            Tap a day to see it. Tap it again, or use Colour this day, to colour it.
+      {parts && (
+        <div className="flex flex-col items-center gap-1.5 text-center">
+          <p
+            className="font-heading text-6xl font-semibold tracking-tight"
+            style={{ color: selectedMood ?? undefined }}
+          >
+            {parts.day}
           </p>
-        )}
-      </div>
+          <p className="flex items-center gap-2 text-base text-muted-foreground">
+            {parts.date}
+            <span
+              className="inline-block size-3 rounded-full border"
+              style={{
+                backgroundColor: selectedMood ?? "var(--dot-empty)",
+                borderColor: selectedMood ? "transparent" : "var(--dot-border)",
+              }}
+              aria-hidden
+            />
+            <span className={selectedMood ? "font-mono text-sm uppercase" : "text-sm"}>
+              {selectedMood ?? "No colour"}
+            </span>
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!moods}
+            onClick={() => openWheel(selected!)}
+          >
+            Colour this day
+          </Button>
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-2">
         <div className="flex rounded-lg border border-border p-0.5" role="group" aria-label="View">
@@ -477,14 +465,6 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Labels">
-        {VIEW_LABELS[view].map((key) => (
-          <Chip key={key} active={labels[key]} onClick={() => toggleLabel(key)}>
-            {LABEL_TEXT[key]}
-          </Chip>
-        ))}
-      </div>
-
       {loadFailedYear === year ? (
         <p className="text-sm text-destructive">Could not load {year}. Try refreshing.</p>
       ) : !moods ? (
@@ -500,40 +480,53 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
         />
       )}
 
-      <section className="flex flex-col gap-3 rounded-2xl border border-border/70 p-4">
-        <div>
-          <p className="text-[11px] font-medium tracking-widest text-muted-foreground uppercase">
-            Export
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Saves {view === "year" ? `the whole of ${year}` : periodTitle(view, year, anchor)} with
-            the labels shown above.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <select
-            aria-label="Export format"
-            value={format}
-            onChange={(e) => changeFormat(e.target.value as Format)}
-            className="h-9 flex-1 rounded-lg border border-border bg-background px-2 text-sm"
+      <details className="group rounded-2xl border border-border/70">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium">
+          Labels &amp; export
+          <span
+            className="text-muted-foreground transition-transform group-open:rotate-90"
+            aria-hidden
           >
-            {FORMAT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
+            ›
+          </span>
+        </summary>
+        <div className="flex flex-col gap-3 px-4 pb-4">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Labels">
+            {VIEW_LABELS[view].map((key) => (
+              <Chip key={key} active={labels[key]} onClick={() => toggleLabel(key)}>
+                {LABEL_TEXT[key]}
+              </Chip>
             ))}
-          </select>
-          <Button
-            type="button"
-            size="lg"
-            className="flex-1"
-            disabled={!moods}
-            onClick={() => moods && exportImage({ moods, year, view, anchor, labels, format })}
-          >
-            {format === "a4" || format === "letter" ? "Print / PDF" : "Save image"}
-          </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Saves {view === "year" ? `the whole of ${year}` : periodTitle(view, year, anchor)} as
+            shown.
+          </p>
+          <div className="flex gap-2">
+            <select
+              aria-label="Export format"
+              value={format}
+              onChange={(e) => changeFormat(e.target.value as Format)}
+              className="h-9 flex-1 rounded-lg border border-border bg-background px-2 text-sm"
+            >
+              {FORMAT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <Button
+              type="button"
+              size="lg"
+              className="flex-1"
+              disabled={!moods}
+              onClick={() => moods && exportImage({ moods, year, view, anchor, labels, format })}
+            >
+              {format === "a4" || format === "letter" ? "Print / PDF" : "Save image"}
+            </Button>
+          </div>
         </div>
-      </section>
+      </details>
 
       <footer className="mt-4 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
         <p>Private: only you see your year.</p>
@@ -544,7 +537,12 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
               <Button type="button" variant="destructive" size="sm" onClick={deleteData}>
                 Delete everything
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmDelete(false)}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmDelete(false)}
+              >
                 Cancel
               </Button>
             </div>
