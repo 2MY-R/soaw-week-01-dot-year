@@ -7,8 +7,8 @@ import {
   YEAR_DAYS,
   inkOn,
   monthCells,
-  monthRows,
   weekCells,
+  yearMarks,
   type Mood,
   type View,
 } from "@/lib/mood";
@@ -63,7 +63,7 @@ function YearDots({
   labels,
   renderDot,
 }: Pick<Props, "year" | "moods" | "labels" | "renderDot">) {
-  const starts = labels.months ? new Map(monthRows(year).map((r) => [r.start, r.label])) : null;
+  const marks = yearMarks(labels.marks, year);
   return (
     <div
       className="grid gap-1.5"
@@ -73,15 +73,16 @@ function YearDots({
     >
       {Array.from({ length: YEAR_DAYS }, (_, i) => {
         const mood = moods[i];
+        const text = marks.get(i);
         return renderDot(
           i,
-          starts?.has(i) && (
+          text && (
             <span
-              className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] leading-none font-semibold text-muted-foreground"
+              className={`pointer-events-none absolute inset-0 flex items-center justify-center leading-none font-semibold text-muted-foreground ${text.length > 2 ? "text-[7px]" : "text-[9px]"}`}
               style={mood ? { color: inkOn(mood) } : undefined}
               aria-hidden
             >
-              {starts.get(i)![0]}
+              {text}
             </span>
           ),
         );

@@ -26,6 +26,7 @@ import {
   todayIndex,
   yearStats,
   yearsSince,
+  type Marks,
   type Mood,
   type View,
 } from "@/lib/mood";
@@ -41,23 +42,31 @@ function supabaseConfigured() {
 
 const VIEWS: View[] = ["year", "month", "week", "day"];
 const DEFAULT_LABELS: Labels = {
-  months: false,
+  marks: "none",
   dates: true,
   weekdays: true,
   hex: false,
 };
-/** Which label toggles make sense in each view. */
-const VIEW_LABELS: Record<View, (keyof Labels)[]> = {
-  year: ["months"],
+type Toggle = "dates" | "weekdays" | "hex";
+/** Which label toggles make sense in each view (the year view picks one mark kind instead). */
+const VIEW_LABELS: Record<View, Toggle[]> = {
+  year: [],
   month: ["weekdays", "dates", "hex"],
   week: ["weekdays", "dates", "hex"],
   day: ["dates", "hex"],
 };
-const LABEL_TEXT: Record<keyof Labels, string> = {
-  months: "Month marks",
+const LABEL_TEXT: Record<Toggle, string> = {
   weekdays: "Weekdays",
   dates: "Dates",
   hex: "Hex codes",
+};
+const MARK_TEXT: Record<Marks, string> = {
+  none: "Off",
+  months: "Months",
+  quarters: "Quarters",
+  halves: "Halves",
+  weeks: "Week #s",
+  days: "Day #s",
 };
 
 function readView(): View {
@@ -67,10 +76,9 @@ function readView(): View {
 
 function readLabels(): Labels {
   try {
-    return {
-      ...DEFAULT_LABELS,
-      ...JSON.parse(localStorage.getItem("labels") ?? "{}"),
-    };
+    const saved = JSON.parse(localStorage.getItem("labels") ?? "{}");
+    const marks = saved.marks in MARK_TEXT ? saved.marks : saved.months ? "months" : "none";
+    return { ...DEFAULT_LABELS, ...saved, marks };
   } catch {
     return DEFAULT_LABELS;
   }
@@ -234,8 +242,8 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     setView(next);
   }
 
-  function toggleLabel(key: keyof Labels) {
-    const next = { ...labels, [key]: !labels[key] };
+  function changeLabels(patch: Partial<Labels>) {
+    const next = { ...labels, ...patch };
     localStorage.setItem("labels", JSON.stringify(next));
     setLabels(next);
   }
@@ -484,11 +492,21 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
         </summary>
         <div className="flex flex-col gap-3 px-4 pb-4">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Labels">
-            {VIEW_LABELS[view].map((key) => (
-              <Chip key={key} active={labels[key]} onClick={() => toggleLabel(key)}>
-                {LABEL_TEXT[key]}
-              </Chip>
-            ))}
+            {view === "year"
+              ? (Object.keys(MARK_TEXT) as Marks[]).map((m) => (
+                  <Chip key={m} active={labels.marks === m} onClick={() => changeLabels({ marks: m })}>
+                    {MARK_TEXT[m]}
+                  </Chip>
+                ))
+              : VIEW_LABELS[view].map((key) => (
+                  <Chip
+                    key={key}
+                    active={labels[key]}
+                    onClick={() => changeLabels({ [key]: !labels[key] })}
+                  >
+                    {LABEL_TEXT[key]}
+                  </Chip>
+                ))}
           </div>
           <p className="text-xs text-muted-foreground">
             Saves {view === "year" ? `the whole of ${year}` : periodTitle(view, year, anchor)} as

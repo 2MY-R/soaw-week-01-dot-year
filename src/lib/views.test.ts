@@ -9,7 +9,34 @@ import {
   yearStats,
   emptyYear,
   inkOn,
+  yearMarks,
 } from "./mood.ts";
+
+describe("yearMarks", () => {
+  it("labels the first day of each month, quarter or half", () => {
+    const months = yearMarks("months", 2026);
+    assert.equal(months.size, 12);
+    assert.equal(months.get(0), "J");
+    assert.equal(months.get(31), "F");
+    assert.deepEqual([...yearMarks("quarters", 2026)], [[0, "Q1"], [90, "Q2"], [181, "Q3"], [273, "Q4"]]);
+    assert.deepEqual([...yearMarks("halves", 2026)], [[0, "H1"], [181, "H2"]]);
+    assert.equal(yearMarks("none", 2026).size, 0);
+  });
+
+  it("puts ISO week numbers on Mondays (and on 1 Jan)", () => {
+    const weeks = yearMarks("weeks", 2026); // 1 Jan 2026 is a Thursday, in week 1
+    assert.equal(weeks.get(0), "1");
+    assert.equal(weeks.get(4), "2"); // Mon 5 Jan
+    assert.equal(weeks.get(1), undefined);
+    assert.equal(yearMarks("weeks", 2027).get(0), "53"); // Fri 1 Jan 2027 is week 53 of 2026
+  });
+
+  it("numbers every day", () => {
+    const days = yearMarks("days", 2026);
+    assert.equal(days.size, 365);
+    assert.equal(days.get(364), "365");
+  });
+});
 
 describe("inkOn", () => {
   it("picks dark ink on light colours and light ink on dark ones", () => {

@@ -4,16 +4,17 @@ import {
   inkOn,
   isFutureDay,
   monthCells,
-  monthRows,
   periodTitle,
   weekCells,
+  yearMarks,
+  type Marks,
   type Mood,
   type View,
 } from "./mood";
 
 export const GRID_COLS = 15;
 
-export type Labels = { months: boolean; dates: boolean; weekdays: boolean; hex: boolean };
+export type Labels = { marks: Marks; dates: boolean; weekdays: boolean; hex: boolean };
 export type Format = "story" | "lock" | "square" | "a4" | "letter";
 
 /** Canvas size, the box the dots must fit in (clear of phone UI), and the title baseline. */
@@ -84,7 +85,7 @@ export async function exportImage(opts: {
 
   const { cols, rows } = layoutRows(view, year, anchor);
   const yearView = view === "year";
-  const showMonths = yearView && labels.months;
+  const marks = yearMarks(yearView ? labels.marks : "none", year);
   const textLines = yearView ? 0 : (labels.dates ? 1 : 0) + (labels.hex ? 1 : 0);
   const header = !yearView && view !== "day" && labels.weekdays;
 
@@ -109,7 +110,7 @@ export async function exportImage(opts: {
   const top = f.top + (boxH - gridH) / 2 + headerU * u;
   const titlePx = Math.round(f.w * 0.06);
   const smallPx = Math.max(12, Math.round(0.3 * u * (day ? 0.5 : 1)));
-  const monthPx = Math.round(0.4 * dotU * u);
+  const markPx = (text: string) => Math.round((text.length > 2 ? 0.3 : 0.4) * dotU * u);
 
   await Promise.all([
     document.fonts.load(`600 ${titlePx}px ${heading}`),
@@ -168,20 +169,14 @@ export async function exportImage(opts: {
     }),
   );
 
-  if (showMonths) {
-    ctx.font = `600 ${monthPx}px ${sans}`;
-    ctx.textBaseline = "middle";
-    for (const { start, label } of monthRows(year)) {
-      const mood = moods[start];
-      ctx.fillStyle = mood && !isFutureDay(year, start, now) ? inkOn(mood) : ink.muted;
-      ctx.fillText(
-        label[0],
-        cellX(start % GRID_COLS) + dot / 2,
-        rowY(Math.floor(start / GRID_COLS)) + dot / 2,
-      );
-    }
-    ctx.textBaseline = "alphabetic";
+  ctx.textBaseline = "middle";
+  for (const [i, text] of marks) {
+    const mood = moods[i];
+    ctx.font = `600 ${markPx(text)}px ${sans}`;
+    ctx.fillStyle = mood && !isFutureDay(year, i, now) ? inkOn(mood) : ink.muted;
+    ctx.fillText(text, cellX(i % GRID_COLS) + dot / 2, rowY(Math.floor(i / GRID_COLS)) + dot / 2);
   }
+  ctx.textBaseline = "alphabetic";
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) return;

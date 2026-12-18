@@ -103,6 +103,29 @@ export function yearStats(
   };
 }
 
+export type Marks = "none" | "months" | "quarters" | "halves" | "weeks" | "days";
+
+function isoWeek(year: number, index: number): number {
+  // ISO weeks belong to the year of their Thursday.
+  const thursday = new Date(year, 0, index + 1 + 3 - weekdayOf(year, index));
+  const jan1 = new Date(thursday.getFullYear(), 0, 1);
+  return Math.floor(Math.round((thursday.getTime() - jan1.getTime()) / 86_400_000) / 7) + 1;
+}
+
+/** Day index -> short text drawn inside that dot in the year view. */
+export function yearMarks(kind: Marks, year: number): Map<number, string> {
+  const rows = monthRows(year);
+  if (kind === "months") return new Map(rows.map((r) => [r.start, r.label[0]]));
+  if (kind === "quarters") return new Map([0, 3, 6, 9].map((m, q) => [rows[m].start, `Q${q + 1}`]));
+  if (kind === "halves") return new Map([[rows[0].start, "H1"], [rows[6].start, "H2"]]);
+  const marks = new Map<number, string>();
+  for (let i = 0; i < YEAR_DAYS; i++) {
+    if (kind === "days") marks.set(i, String(i + 1));
+    else if (kind === "weeks" && (i === 0 || weekdayOf(year, i) === 0)) marks.set(i, String(isoWeek(year, i)));
+  }
+  return marks;
+}
+
 /** Black or white, whichever reads better on top of `hex`. */
 export function inkOn(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
