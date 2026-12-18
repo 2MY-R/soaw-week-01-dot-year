@@ -224,7 +224,7 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     const shadows: string[] = [];
     if (isSelected) shadows.push("0 0 0 2px var(--page)", "0 0 0 3.5px var(--foreground)");
     if (i === today) {
-      shadows.push(`0 0 14px 4px color-mix(in oklch, ${mood ?? "var(--foreground)"} 45%, transparent)`);
+      shadows.push(`0 0 12px 3px color-mix(in oklch, ${mood ?? "var(--foreground)"} 30%, transparent)`);
     }
     if (shadows.length) style.boxShadow = shadows.join(", ");
     return (
