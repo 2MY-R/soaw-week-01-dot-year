@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { colourFromHue, dayParts, hueFromPoint, hueOf } from "./mood.ts";
+import { colourFromHue, dayParts, hexToHsv, hsvToHex, hueFromPoint, hueOf } from "./mood.ts";
 
 describe("dayParts", () => {
   it("maps day index to day number and calendar date", () => {
@@ -30,5 +30,21 @@ describe("colourFromHue / hueOf", () => {
       assert.ok(back !== null && Math.abs(back - h) < 1.5, `hue ${h} -> ${back}`);
     }
     assert.equal(hueOf("not-a-colour"), null);
+  });
+});
+
+describe("hsvToHex / hexToHsv", () => {
+  it("maps the square's corners: white, pure hue, black", () => {
+    assert.equal(hsvToHex(0, 0, 1), "#ffffff");
+    assert.equal(hsvToHex(0, 1, 1), "#ff0000");
+    assert.equal(hsvToHex(120, 1, 1), "#00ff00");
+    assert.equal(hsvToHex(200, 0.7, 0), "#000000");
+  });
+
+  it("round-trips a tint/shade back to the same hsv", () => {
+    const back = hexToHsv(hsvToHex(210, 0.4, 0.6));
+    assert.ok(back);
+    assert.ok(Math.abs(back.h - 210) < 2 && Math.abs(back.s - 0.4) < 0.01 && Math.abs(back.v - 0.6) < 0.01);
+    assert.equal(hexToHsv("nope"), null);
   });
 });

@@ -401,9 +401,20 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
             className="flex w-full max-w-xs flex-col items-center gap-4 rounded-2xl bg-card p-5 text-card-foreground shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="text-center">
-              <p className="font-heading text-3xl font-semibold">{parts.day}</p>
-              <p className="text-sm text-muted-foreground">{parts.date}</p>
+            <div className="flex w-full items-center justify-between">
+              <div>
+                <p className="font-heading text-3xl font-semibold">{parts.day}</p>
+                <p className="text-sm text-muted-foreground">{parts.date}</p>
+              </div>
+              <span
+                className="size-12 rounded-full border"
+                style={{
+                  backgroundColor: draft ?? "var(--dot-empty)",
+                  borderColor: draft ? "transparent" : "var(--dot-border)",
+                }}
+                aria-label={draft ? `Selected colour ${draft}` : "No colour"}
+                role="img"
+              />
             </div>
 
             <ColorWheel
