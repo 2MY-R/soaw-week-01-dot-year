@@ -37,10 +37,19 @@ The stripped-back path you build first. It must be shippable on its own if the w
 - Resend code with cooldown, friendlier errors, skeleton loading.
 - Delete my data (mood rows), privacy line, Vercel Web Analytics.
 
+## v1.1 - views and curated exports
+
+- Views: Year / Month / Week / Day, anchored on the selected day, with previous/next inside the year.
+- Label toggles (remembered per device): month marks, dates, weekdays, hex codes. Screen and export both follow them.
+- Year chips for this and last year, dropdown for older years.
+- At-a-glance numbers: days coloured, days left, % of the year gone.
+- Recent colours as one-tap chips in the colour dialog.
+- Export formats: Story 9:16, phone Lock Screen, Square post, Print / save as PDF (A4 or Letter). Each uses the current view, period and labels.
+
 ## Explicitly NOT this week
 
 - Words on a day.
-- Stats, or a second screen.
+- A second screen (stats stay as three numbers on the main page).
 - A link that opens someone else's grid.
 - Passwords or OAuth providers (Google/Apple).
 - Merging a pre-login local draft into a signed-in year.
@@ -52,7 +61,8 @@ The stripped-back path you build first. It must be shippable on its own if the w
 - A 366th dot for leap years (needed before 1 Jan 2028).
 - Deleting the auth user itself (needs the service role key).
 - Sync conflicts across devices (last save wins).
-- Anything beyond one saved image.
+- CSV export.
+- Navigating across a year boundary from Month/Week/Day (use the year chips).
 - Claiming colours made before sign-in.
 
 ## Lessons learned (fill in at the end)
