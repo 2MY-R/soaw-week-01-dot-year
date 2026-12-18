@@ -2,6 +2,8 @@ import { YEAR_DAYS, monthRows, type Mood } from "./mood";
 
 export type View = "grid" | "months";
 export const GRID_COLS = 15;
+/** 9:16 portrait, the Stories / Reels / TikTok / Shorts size. */
+const STORY = { width: 1080, height: 1920 };
 
 function cssVar(name: string, fallback: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
@@ -16,38 +18,54 @@ export async function exportPng(moods: Mood[], year: number, view: View): Promis
   // Same families the page renders with (next/font names), so canvas text matches the app.
   const heading = getComputedStyle(document.querySelector(".font-heading") ?? document.body).fontFamily;
   const sans = getComputedStyle(document.body).fontFamily;
+  const months = view === "months";
+  const rows = Math.ceil(YEAR_DAYS / GRID_COLS);
+  // Layout in "units" of one dot + gap, scaled to fit the area between the story safe zones.
+  const dotU = 0.78;
+  const gapU = 1 - dotU;
+  const rowGapU = months ? 0.65 : gapU;
+  const areaTop = 400;
+  const areaW = STORY.width - 2 * 120;
+  const areaH = STORY.height - areaTop - 360;
+  const u = Math.min(
+    areaW / (GRID_COLS - gapU),
+    areaH / (rows * dotU + (rows - 1) * rowGapU),
+  );
+  const dot = dotU * u;
+  const gap = gapU * u;
+  const rowGap = rowGapU * u;
+  const gridW = GRID_COLS * dot + (GRID_COLS - 1) * gap;
+  const gridH = rows * dot + (rows - 1) * rowGap;
+  const left = (STORY.width - gridW) / 2;
+  const top = areaTop + (areaH - gridH) / 2;
+  const labelPx = Math.round(0.5 * u);
+
   await Promise.all([
-    document.fonts.load(`600 18px ${heading}`),
-    document.fonts.load(`500 8px ${sans}`),
+    document.fonts.load(`600 72px ${heading}`),
+    document.fonts.load(`500 ${labelPx}px ${sans}`),
   ]);
 
-  const months = view === "months";
-  const dot = 14;
-  const gap = 4;
-  const rowGap = months ? 14 : gap;
-  const pad = 24;
-  const titleH = months ? 46 : 36;
-  const rowCount = Math.ceil(YEAR_DAYS / GRID_COLS);
-  const width = pad * 2 + GRID_COLS * dot + (GRID_COLS - 1) * gap;
-  const height = pad * 2 + titleH + rowCount * dot + (rowCount - 1) * rowGap;
-
   const canvas = document.createElement("canvas");
-  canvas.width = width * 2;
-  canvas.height = height * 2;
+  canvas.width = STORY.width;
+  canvas.height = STORY.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-  ctx.scale(2, 2);
 
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, width, height);
+  ctx.fillRect(0, 0, STORY.width, STORY.height);
   ctx.fillStyle = fg;
-  ctx.font = `600 18px ${heading}`;
-  ctx.fillText(`Dot Year ${year}`, pad, pad + 18);
+  ctx.font = `600 72px ${heading}`;
+  ctx.textAlign = "center";
+  ctx.fillText(`Dot Year ${year}`, STORY.width / 2, 320);
+  ctx.textAlign = "left";
 
-  const top = pad + titleH;
+  const cell = (i: number) => ({
+    x: left + (i % GRID_COLS) * (dot + gap),
+    y: top + Math.floor(i / GRID_COLS) * (dot + rowGap),
+  });
+
   for (let i = 0; i < YEAR_DAYS; i++) {
-    const x = pad + (i % GRID_COLS) * (dot + gap);
-    const y = top + Math.floor(i / GRID_COLS) * (dot + rowGap);
+    const { x, y } = cell(i);
     ctx.beginPath();
     ctx.arc(x + dot / 2, y + dot / 2, dot / 2, 0, Math.PI * 2);
     ctx.fillStyle = moods[i] ?? empty;
@@ -55,19 +73,19 @@ export async function exportPng(moods: Mood[], year: number, view: View): Promis
   }
 
   if (months) {
-    ctx.font = `500 8px ${sans}`;
-    ctx.globalAlpha = 0.6;
+    ctx.font = `500 ${labelPx}px ${sans}`;
+    ctx.globalAlpha = 0.7;
     ctx.fillStyle = muted;
     ctx.strokeStyle = muted;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = Math.max(2, u * 0.06);
     for (const { start, label } of monthRows(year)) {
-      const x = pad + (start % GRID_COLS) * (dot + gap);
-      const y = top + Math.floor(start / GRID_COLS) * (dot + rowGap);
-      ctx.fillText(label, x, y - 4);
+      const { x, y } = cell(start);
+      ctx.fillText(label, x, y - rowGap * 0.2);
       if (start === 0) continue;
+      const sx = x - gap / 2;
       ctx.beginPath();
-      ctx.moveTo(x - gap / 2 - 2, y + dot + 2);
-      ctx.lineTo(x - gap / 2 + 2, y - 2);
+      ctx.moveTo(sx - dot * 0.15, y + dot * 1.1);
+      ctx.lineTo(sx + dot * 0.15, y - dot * 0.1);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
