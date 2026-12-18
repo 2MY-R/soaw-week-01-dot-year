@@ -1,4 +1,4 @@
-import { YEAR_DAYS, monthRows, type Mood } from "./mood";
+import { YEAR_DAYS, isFutureDay, monthRows, type Mood } from "./mood";
 
 export type View = "grid" | "months";
 export const GRID_COLS = 15;
@@ -64,12 +64,21 @@ export async function exportPng(moods: Mood[], year: number, view: View): Promis
     y: top + Math.floor(i / GRID_COLS) * (dot + rowGap),
   });
 
+  const now = new Date();
+  const ring = cssVar("--dot-border", "#8a8f98");
+  ctx.lineWidth = Math.max(1.5, u * 0.04);
   for (let i = 0; i < YEAR_DAYS; i++) {
     const { x, y } = cell(i);
     ctx.beginPath();
-    ctx.arc(x + dot / 2, y + dot / 2, dot / 2, 0, Math.PI * 2);
-    ctx.fillStyle = moods[i] ?? empty;
-    ctx.fill();
+    if (isFutureDay(year, i, now)) {
+      ctx.arc(x + dot / 2, y + dot / 2, dot / 2 - ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.strokeStyle = ring;
+      ctx.stroke();
+    } else {
+      ctx.arc(x + dot / 2, y + dot / 2, dot / 2, 0, Math.PI * 2);
+      ctx.fillStyle = moods[i] ?? empty;
+      ctx.fill();
+    }
   }
 
   if (months) {

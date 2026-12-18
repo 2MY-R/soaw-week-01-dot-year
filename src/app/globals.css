@@ -86,7 +86,7 @@
   --sidebar-ring: oklch(0.708 0 0);
   /* Empty-dot border keeps >= 3:1 against the page background. */
   --page: oklch(0.975 0.004 250);
-  --dot-empty: oklch(0.88 0.008 250);
+  --dot-empty: oklch(0.85 0.01 250);
   --dot-border: oklch(0.6 0.01 250);
   --dot-today: oklch(0.66 0.17 55);
 }
@@ -124,7 +124,7 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
   --page: oklch(0.17 0.006 250);
-  --dot-empty: oklch(0.3 0.008 250);
+  --dot-empty: oklch(0.33 0.01 250);
   --dot-border: oklch(0.52 0.01 250);
   --dot-today: oklch(0.78 0.15 65);
 }

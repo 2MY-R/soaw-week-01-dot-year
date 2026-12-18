@@ -217,15 +217,16 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     const mood = moods?.[i] ?? null;
     const future = isFutureDay(year, i, now);
     const isSelected = selected === i;
-    const style: CSSProperties = {
-      backgroundColor: mood ?? "var(--dot-empty)",
-      borderColor: mood ? "transparent" : "var(--dot-border)",
-    };
-    if (isSelected) style.boxShadow = "0 0 0 2px var(--page), 0 0 0 4px var(--foreground)";
+    // Past: filled, borderless. Future: hollow ring. Today: soft glow.
+    const style: CSSProperties = future
+      ? { backgroundColor: "transparent", borderColor: "var(--dot-border)" }
+      : { backgroundColor: mood ?? "var(--dot-empty)", borderColor: "transparent" };
+    const shadows: string[] = [];
+    if (isSelected) shadows.push("0 0 0 2px var(--page)", "0 0 0 3.5px var(--foreground)");
     if (i === today) {
-      style.outline = "2px solid var(--dot-today)";
-      style.outlineOffset = isSelected ? "4px" : "2px";
+      shadows.push(`0 0 14px 4px color-mix(in oklch, ${mood ?? "var(--foreground)"} 45%, transparent)`);
     }
+    if (shadows.length) style.boxShadow = shadows.join(", ");
     return (
       <button
         key={i}
@@ -234,7 +235,7 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
         aria-pressed={isSelected}
         disabled={future}
         onClick={() => tapDot(i)}
-        className="relative aspect-square rounded-full border transition-transform active:scale-90 disabled:opacity-35"
+        className="relative aspect-square rounded-full border transition-transform active:scale-90"
         style={style}
       >
         {monthStarts?.has(i) && (
