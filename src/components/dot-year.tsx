@@ -227,8 +227,8 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
       // Thin soft halo just outside the edge, so the dot itself stays flat.
       const halo = mood ?? "var(--foreground)";
       shadows.push(
-        `0 0 0 2px color-mix(in oklch, ${halo} 22%, transparent)`,
-        `0 0 6px 2px color-mix(in oklch, ${halo} 18%, transparent)`,
+        `0 0 0 1px color-mix(in oklch, ${halo} 12%, transparent)`,
+        `0 0 5px 1px color-mix(in oklch, ${halo} 12%, transparent)`,
       );
     }
     if (shadows.length) style.boxShadow = shadows.join(", ");
