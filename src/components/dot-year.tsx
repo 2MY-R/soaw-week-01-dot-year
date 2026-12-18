@@ -224,7 +224,12 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     const shadows: string[] = [];
     if (isSelected) shadows.push("0 0 0 2px var(--page)", "0 0 0 3.5px var(--foreground)");
     if (i === today) {
-      shadows.push(`0 0 12px 3px color-mix(in oklch, ${mood ?? "var(--foreground)"} 30%, transparent)`);
+      // Thin soft halo just outside the edge, so the dot itself stays flat.
+      const halo = mood ?? "var(--foreground)";
+      shadows.push(
+        `0 0 0 2px color-mix(in oklch, ${halo} 22%, transparent)`,
+        `0 0 6px 2px color-mix(in oklch, ${halo} 18%, transparent)`,
+      );
     }
     if (shadows.length) style.boxShadow = shadows.join(", ");
     return (
