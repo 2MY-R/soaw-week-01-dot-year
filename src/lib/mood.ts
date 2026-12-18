@@ -69,6 +69,28 @@ export function hueOf(hex: string): number | null {
   return hexToHsl(hex)?.h ?? null;
 }
 
+export type Hsv = { h: number; s: number; v: number };
+
+/** s, v in 0–1. s: white → vivid, v: black → bright. */
+export function hsvToHex(h: number, s: number, v: number): string {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    const c = v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+    return Math.round(c * 255).toString(16).padStart(2, "0");
+  };
+  return `#${f(5)}${f(3)}${f(1)}`;
+}
+
+export function hexToHsv(hex: string): Hsv | null {
+  const hsl = hexToHsl(hex);
+  if (!hsl) return null;
+  const v = hsl.l + hsl.s * Math.min(hsl.l, 1 - hsl.l);
+  return { h: hsl.h, s: v === 0 ? 0 : 2 * (1 - hsl.l / v), v };
+}
+
+/** Default tint/shade for a fresh pick: matches the ring's vivid colour. */
+export const DEFAULT_SV = hexToHsv(colourFromHue(0)) as Hsv;
+
 function hslToHex(h: number, s: number, l: number): string {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
