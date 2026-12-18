@@ -8,7 +8,17 @@ import {
   weekCells,
   yearStats,
   emptyYear,
+  inkOn,
 } from "./mood.ts";
+
+describe("inkOn", () => {
+  it("picks dark ink on light colours and light ink on dark ones", () => {
+    assert.equal(inkOn("#ffff00"), "#000000");
+    assert.equal(inkOn("#ffffff"), "#000000");
+    assert.equal(inkOn("#1a1aff"), "#ffffff");
+    assert.equal(inkOn("#000000"), "#ffffff");
+  });
+});
 
 // 2026: 1 Jan is a Thursday, 1 Feb is a Sunday.
 describe("monthCells", () => {

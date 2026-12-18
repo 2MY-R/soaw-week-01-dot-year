@@ -103,6 +103,13 @@ export function yearStats(
   };
 }
 
+/** Black or white, whichever reads better on top of `hex`. */
+export function inkOn(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const brightness = ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+  return brightness >= 150 ? "#000000" : "#ffffff";
+}
+
 /** Distinct colours, most recently dated first. */
 export function recentColours(moods: Mood[], limit: number): string[] {
   const out: string[] = [];

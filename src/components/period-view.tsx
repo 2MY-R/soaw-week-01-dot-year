@@ -5,6 +5,7 @@ import { GRID_COLS, type Labels } from "@/lib/export-image";
 import {
   WEEKDAYS,
   YEAR_DAYS,
+  inkOn,
   monthCells,
   monthRows,
   weekCells,
@@ -56,36 +57,35 @@ export function PeriodView({ view, year, anchor, moods, labels, renderDot }: Pro
   );
 }
 
-function YearDots({ year, labels, renderDot }: Pick<Props, "year" | "moods" | "labels" | "renderDot">) {
+function YearDots({
+  year,
+  moods,
+  labels,
+  renderDot,
+}: Pick<Props, "year" | "moods" | "labels" | "renderDot">) {
   const starts = labels.months ? new Map(monthRows(year).map((r) => [r.start, r.label])) : null;
   return (
     <div
-      className={`grid gap-x-1.5 ${starts ? "gap-y-4 pt-3.5" : "gap-y-1.5"}`}
+      className="grid gap-1.5"
       style={{ gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))` }}
       role="group"
       aria-label={`${year} mood grid`}
     >
-      {Array.from({ length: YEAR_DAYS }, (_, i) =>
-        renderDot(
+      {Array.from({ length: YEAR_DAYS }, (_, i) => {
+        const mood = moods[i];
+        return renderDot(
           i,
           starts?.has(i) && (
-            <>
-              <span
-                className="pointer-events-none absolute -top-3.5 left-0 text-[9px] leading-none text-muted-foreground/70"
-                aria-hidden
-              >
-                {starts.get(i)}
-              </span>
-              {i > 0 && (
-                <span
-                  className="pointer-events-none absolute -left-1 -top-[20%] h-[140%] w-px rotate-[20deg] bg-muted-foreground/40"
-                  aria-hidden
-                />
-              )}
-            </>
+            <span
+              className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] leading-none font-semibold text-muted-foreground"
+              style={mood ? { color: inkOn(mood) } : undefined}
+              aria-hidden
+            >
+              {starts.get(i)![0]}
+            </span>
           ),
-        ),
-      )}
+        );
+      })}
     </div>
   );
 }

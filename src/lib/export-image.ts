@@ -1,6 +1,7 @@
 import {
   WEEKDAYS,
   YEAR_DAYS,
+  inkOn,
   isFutureDay,
   monthCells,
   monthRows,
@@ -87,10 +88,10 @@ export async function exportImage(opts: {
   const textLines = yearView ? 0 : (labels.dates ? 1 : 0) + (labels.hex ? 1 : 0);
   const header = !yearView && view !== "day" && labels.weekdays;
 
-  // Units: one dot + gap = 1u. Extra row space for labels under / month names above dots.
+  // Units: one dot + gap = 1u. Extra row space for labels under dots.
   const dotU = view === "day" ? 1 : 0.78;
   const gapU = 1 - dotU;
-  const rowGapU = (showMonths ? 0.65 : gapU) + textLines * 0.36;
+  const rowGapU = gapU + textLines * 0.36;
   const headerU = header ? 0.5 : 0;
   const boxW = f.w - 2 * f.side;
   const boxH = f.h - f.top - f.bottom;
@@ -108,7 +109,7 @@ export async function exportImage(opts: {
   const top = f.top + (boxH - gridH) / 2 + headerU * u;
   const titlePx = Math.round(f.w * 0.06);
   const smallPx = Math.max(12, Math.round(0.3 * u * (day ? 0.5 : 1)));
-  const monthPx = Math.round(0.5 * u);
+  const monthPx = Math.round(0.4 * dotU * u);
 
   await Promise.all([
     document.fonts.load(`600 ${titlePx}px ${heading}`),
@@ -168,24 +169,18 @@ export async function exportImage(opts: {
   );
 
   if (showMonths) {
-    ctx.textAlign = "left";
-    ctx.font = `500 ${monthPx}px ${sans}`;
-    ctx.globalAlpha = 0.7;
-    ctx.fillStyle = ink.muted;
-    ctx.strokeStyle = ink.muted;
-    ctx.lineWidth = Math.max(2, u * 0.06);
+    ctx.font = `600 ${monthPx}px ${sans}`;
+    ctx.textBaseline = "middle";
     for (const { start, label } of monthRows(year)) {
-      const x = cellX(start % GRID_COLS);
-      const y = rowY(Math.floor(start / GRID_COLS));
-      ctx.fillText(label, x, y - rowGap * 0.2);
-      if (start === 0) continue;
-      const sx = x - gap / 2;
-      ctx.beginPath();
-      ctx.moveTo(sx - dot * 0.15, y + dot * 1.1);
-      ctx.lineTo(sx + dot * 0.15, y - dot * 0.1);
-      ctx.stroke();
+      const mood = moods[start];
+      ctx.fillStyle = mood && !isFutureDay(year, start, now) ? inkOn(mood) : ink.muted;
+      ctx.fillText(
+        label[0],
+        cellX(start % GRID_COLS) + dot / 2,
+        rowY(Math.floor(start / GRID_COLS)) + dot / 2,
+      );
     }
-    ctx.globalAlpha = 1;
+    ctx.textBaseline = "alphabetic";
   }
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
