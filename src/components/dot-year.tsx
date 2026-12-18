@@ -1,22 +1,33 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ColorWheel } from "@/components/color-wheel";
+import { PeriodView } from "@/components/period-view";
 import { SignIn } from "@/components/sign-in";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { GRID_COLS, exportPng, type View } from "@/lib/export-image";
+import {
+  FORMAT_OPTIONS,
+  GRID_COLS,
+  exportImage,
+  type Format,
+  type Labels,
+} from "@/lib/export-image";
 import {
   YEAR_DAYS,
   dayLabel,
   dayParts,
   isFutureDay,
-  monthRows,
+  periodTitle,
+  recentColours,
+  shiftAnchor,
   todayIndex,
+  yearStats,
   yearsSince,
   type Mood,
+  type View,
 } from "@/lib/mood";
 import {
   DEV_USER,
@@ -43,8 +54,70 @@ function supabaseConfigured() {
   );
 }
 
+const VIEWS: View[] = ["year", "month", "week", "day"];
+const DEFAULT_LABELS: Labels = { months: false, dates: true, weekdays: true, hex: false };
+/** Which label toggles make sense in each view. */
+const VIEW_LABELS: Record<View, (keyof Labels)[]> = {
+  year: ["months"],
+  month: ["weekdays", "dates", "hex"],
+  week: ["weekdays", "dates", "hex"],
+  day: ["dates", "hex"],
+};
+const LABEL_TEXT: Record<keyof Labels, string> = {
+  months: "Month marks",
+  weekdays: "Weekdays",
+  dates: "Dates",
+  hex: "Hex codes",
+};
+
 function readView(): View {
-  return localStorage.getItem("view") === "months" ? "months" : "grid";
+  const v = localStorage.getItem("view");
+  return VIEWS.includes(v as View) ? (v as View) : "year";
+}
+
+function readLabels(): Labels {
+  try {
+    return { ...DEFAULT_LABELS, ...JSON.parse(localStorage.getItem("labels") ?? "{}") };
+  } catch {
+    return DEFAULT_LABELS;
+  }
+}
+
+function readFormat(): Format {
+  const f = localStorage.getItem("format");
+  return FORMAT_OPTIONS.some((o) => o.value === f) ? (f as Format) : "story";
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="flex flex-1 flex-col gap-1 rounded-xl border border-border/70 px-3 py-2.5">
+      <span className="text-[11px] text-muted-foreground">{label}</span>
+      <span className={`text-2xl font-light tabular-nums ${tone ?? ""}`}>{value}</span>
+    </div>
+  );
+}
+
+function Chip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Button
+      type="button"
+      size="xs"
+      variant={active ? "default" : "ghost"}
+      aria-pressed={active}
+      onClick={onClick}
+      className="rounded-full border border-border/70 px-2.5"
+    >
+      {children}
+    </Button>
+  );
 }
 
 export function SkeletonGrid() {
@@ -123,6 +196,9 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Mood>(null);
   const [view, setView] = useState<View>(readView);
+  const [labels, setLabels] = useState<Labels>(readLabels);
+  const [format, setFormat] = useState<Format>(readFormat);
+  const [wheelKey, setWheelKey] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   // Serialise upserts so a slow older save can't land after a newer one.
@@ -133,8 +209,10 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
   const today = todayIndex(year, now);
   const parts = selected !== null ? dayParts(year, selected) : null;
   const selectedMood = selected !== null && moods ? moods[selected] : null;
-  const monthStarts =
-    view === "months" ? new Map(monthRows(year).map((r) => [r.start, r.label])) : null;
+  // Month/Week/Day follow the selected day, else today, else 1 Jan.
+  const anchor = selected ?? (today >= 0 ? today : 0);
+  const stats = moods ? yearStats(moods, year, now) : null;
+  const recent = moods ? recentColours(moods, 6) : [];
 
   useEffect(() => {
     let cancelled = false;
@@ -170,6 +248,22 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
   function changeView(next: View) {
     localStorage.setItem("view", next);
     setView(next);
+  }
+
+  function toggleLabel(key: keyof Labels) {
+    const next = { ...labels, [key]: !labels[key] };
+    localStorage.setItem("labels", JSON.stringify(next));
+    setLabels(next);
+  }
+
+  function changeFormat(next: Format) {
+    localStorage.setItem("format", next);
+    setFormat(next);
+  }
+
+  function step(dir: 1 | -1) {
+    const next = shiftAnchor(view, year, anchor, dir);
+    if (next !== null) setSelected(next);
   }
 
   function tapDot(index: number) {
@@ -213,7 +307,7 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     }
   }
 
-  function dot(i: number) {
+  function dot(i: number, marks?: ReactNode) {
     const mood = moods?.[i] ?? null;
     const future = isFutureDay(year, i, now);
     const isSelected = selected === i;
@@ -240,25 +334,10 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
         aria-pressed={isSelected}
         disabled={future}
         onClick={() => tapDot(i)}
-        className="relative aspect-square rounded-full border transition-transform active:scale-90"
+        className="relative aspect-square w-full rounded-full border transition-transform active:scale-90"
         style={style}
       >
-        {monthStarts?.has(i) && (
-          <>
-            <span
-              className="pointer-events-none absolute -top-3.5 left-0 text-[9px] leading-none text-muted-foreground/70"
-              aria-hidden
-            >
-              {monthStarts.get(i)}
-            </span>
-            {i > 0 && (
-              <span
-                className="pointer-events-none absolute -left-1 -top-[20%] h-[140%] w-px rotate-[20deg] bg-muted-foreground/40"
-                aria-hidden
-              />
-            )}
-          </>
-        )}
+        {marks}
       </button>
     );
   }
@@ -268,24 +347,45 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
       <header className="flex items-center justify-between gap-2">
         <p className="font-heading text-3xl font-semibold tracking-tight">Dot Year</p>
         <div className="flex items-center gap-1">
-          <select
-            aria-label="Year"
-            value={year}
-            onChange={(e) => changeYear(Number(e.target.value))}
-            className="h-7 rounded-md border border-border bg-background px-1.5 text-sm"
-          >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
           <ThemeToggle />
           <Button type="button" variant="ghost" size="sm" onClick={onSignOut}>
             Sign out
           </Button>
         </div>
       </header>
+
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Year">
+        {years.slice(0, 2).map((y) => (
+          <Chip key={y} active={year === y} onClick={() => changeYear(y)}>
+            {y}
+          </Chip>
+        ))}
+        {years.length > 2 && (
+          <select
+            aria-label="Older year"
+            value={years.indexOf(year) >= 2 ? year : ""}
+            onChange={(e) => changeYear(Number(e.target.value))}
+            className="h-6 rounded-full border border-border/70 bg-background px-2 text-xs"
+          >
+            <option value="" disabled>
+              Older
+            </option>
+            {years.slice(2).map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {stats && (
+        <div className="flex gap-2">
+          <Stat label="Coloured" value={String(stats.coloured)} />
+          <Stat label="Days left" value={String(stats.daysLeft)} />
+          <Stat label="Year gone" value={`${stats.percentGone}%`} />
+        </div>
+      )}
 
       <div className="flex min-h-32 flex-col items-center justify-center gap-1.5 text-center">
         {parts ? (
@@ -328,8 +428,8 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
       </div>
 
       <div className="flex items-center justify-between gap-2">
-        <div className="flex rounded-lg border border-border p-0.5" role="group" aria-label="Layout">
-          {(["grid", "months"] as const).map((v) => (
+        <div className="flex rounded-lg border border-border p-0.5" role="group" aria-label="View">
+          {VIEWS.map((v) => (
             <Button
               key={v}
               type="button"
@@ -337,8 +437,9 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
               variant={view === v ? "secondary" : "ghost"}
               aria-pressed={view === v}
               onClick={() => changeView(v)}
+              className="capitalize"
             >
-              {v === "grid" ? "Grid" : "Months"}
+              {v}
             </Button>
           ))}
         </div>
@@ -350,30 +451,89 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
         </p>
       </div>
 
+      {view !== "year" && (
+        <div className="flex items-center justify-between">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Previous ${view}`}
+            disabled={shiftAnchor(view, year, anchor, -1) === null}
+            onClick={() => step(-1)}
+          >
+            ‹
+          </Button>
+          <p className="font-heading text-lg font-semibold">{periodTitle(view, year, anchor)}</p>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={`Next ${view}`}
+            disabled={shiftAnchor(view, year, anchor, 1) === null}
+            onClick={() => step(1)}
+          >
+            ›
+          </Button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Labels">
+        {VIEW_LABELS[view].map((key) => (
+          <Chip key={key} active={labels[key]} onClick={() => toggleLabel(key)}>
+            {LABEL_TEXT[key]}
+          </Chip>
+        ))}
+      </div>
+
       {loadFailedYear === year ? (
         <p className="text-sm text-destructive">Could not load {year}. Try refreshing.</p>
       ) : !moods ? (
         <SkeletonGrid />
       ) : (
-        <div
-          className={`grid gap-x-1.5 ${view === "months" ? "gap-y-4 pt-3.5" : "gap-y-1.5"}`}
-          style={{ gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))` }}
-          role="group"
-          aria-label={`${year} mood grid`}
-        >
-          {moods.map((_, i) => dot(i))}
-        </div>
+        <PeriodView
+          view={view}
+          year={year}
+          anchor={anchor}
+          moods={moods}
+          labels={labels}
+          renderDot={dot}
+        />
       )}
 
-      <Button
-        type="button"
-        size="lg"
-        className="w-full"
-        disabled={!moods}
-        onClick={() => moods && exportPng(moods, year, view)}
-      >
-        Save image
-      </Button>
+      <section className="flex flex-col gap-3 rounded-2xl border border-border/70 p-4">
+        <div>
+          <p className="text-[11px] font-medium tracking-widest text-muted-foreground uppercase">
+            Export
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Saves {view === "year" ? `the whole of ${year}` : periodTitle(view, year, anchor)} with
+            the labels shown above.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <select
+            aria-label="Export format"
+            value={format}
+            onChange={(e) => changeFormat(e.target.value as Format)}
+            className="h-9 flex-1 rounded-lg border border-border bg-background px-2 text-sm"
+          >
+            {FORMAT_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            size="lg"
+            className="flex-1"
+            disabled={!moods}
+            onClick={() => moods && exportImage({ moods, year, view, anchor, labels, format })}
+          >
+            {format === "a4" || format === "letter" ? "Print / PDF" : "Save image"}
+          </Button>
+        </div>
+      </section>
 
       <footer className="mt-4 flex flex-col items-center gap-2 text-center text-xs text-muted-foreground">
         <p>Private: only you see your year.</p>
@@ -425,10 +585,29 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
               />
             </div>
 
-            <ColorWheel
-              value={draft}
-              onPick={setDraft}
-            />
+            <ColorWheel key={wheelKey} value={draft} onPick={setDraft} />
+
+            {recent.length > 0 && (
+              <div className="flex w-full flex-col gap-1.5">
+                <p className="text-[11px] text-muted-foreground">Recent</p>
+                <div className="flex flex-wrap gap-2">
+                  {recent.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-label={`Use ${c}`}
+                      aria-pressed={draft === c}
+                      onClick={() => {
+                        setDraft(c);
+                        setWheelKey((k) => k + 1);
+                      }}
+                      className="size-7 rounded-full ring-offset-2 ring-offset-card aria-pressed:ring-2 aria-pressed:ring-foreground"
+                      style={{ backgroundColor: c }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="flex w-full flex-col gap-2">
               <Button type="button" size="lg" className="w-full" onClick={saveDay}>
