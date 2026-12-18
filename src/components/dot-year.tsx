@@ -12,17 +12,21 @@ import {
   YEAR_DAYS,
   dayLabel,
   dayParts,
-  indicatorFromColour,
   isFutureDay,
   monthRows,
   todayIndex,
   yearsSince,
   type Mood,
 } from "@/lib/mood";
+import {
+  DEV_USER,
+  clearLocalMoods,
+  fetchLocalMoods,
+  saveLocalMoods,
+} from "@/lib/dev-store";
 import { createClient } from "@/lib/supabase/client";
 import { deleteAllMoods, fetchYearMoods, upsertYearMoods } from "@/lib/year-moods";
 
-type Indicator = { x: number; y: number };
 type SaveStatus = "idle" | "saving" | "saved" | "error";
 
 const STATUS_TEXT: Record<SaveStatus, string> = {
@@ -96,13 +100,19 @@ export function DotYear() {
   }
 
   if (!user) {
-    return <SignIn authError={authError} />;
+    return <SignIn authError={authError} onDevSignIn={() => setUser(DEV_USER)} />;
   }
 
-  return <DotYearGrid user={user} />;
+  async function signOut() {
+    if (user === DEV_USER) setUser(null);
+    else await createClient().auth.signOut();
+  }
+
+  return <DotYearGrid user={user} onSignOut={signOut} />;
 }
 
-function DotYearGrid({ user }: { user: User }) {
+function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise<void> }) {
+  const local = user === DEV_USER;
   const now = new Date();
   const years = yearsSince(user.created_at, now);
   const [year, setYear] = useState(years[0]);
@@ -112,7 +122,6 @@ function DotYearGrid({ user }: { user: User }) {
   const [selected, setSelected] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Mood>(null);
-  const [indicator, setIndicator] = useState<Indicator | null>(null);
   const [view, setView] = useState<View>(readView);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -124,10 +133,12 @@ function DotYearGrid({ user }: { user: User }) {
   const today = todayIndex(year, now);
   const parts = selected !== null ? dayParts(year, selected) : null;
   const selectedMood = selected !== null && moods ? moods[selected] : null;
+  const monthStarts =
+    view === "months" ? new Map(monthRows(year).map((r) => [r.start, r.label])) : null;
 
   useEffect(() => {
     let cancelled = false;
-    fetchYearMoods(createClient(), year)
+    (local ? fetchLocalMoods(year) : fetchYearMoods(createClient(), year))
       .then((m) => {
         if (!cancelled) setLoaded({ year, moods: m });
       })
@@ -137,7 +148,7 @@ function DotYearGrid({ user }: { user: User }) {
     return () => {
       cancelled = true;
     };
-  }, [year, user.id]);
+  }, [year, user.id, local]);
 
   useEffect(() => {
     if (!editing) return;
@@ -170,7 +181,6 @@ function DotYearGrid({ user }: { user: User }) {
     const current = moods?.[index] ?? null;
     setSelected(index);
     setDraft(current);
-    setIndicator(current ? indicatorFromColour(current) : null);
     setEditing(true);
   }
 
@@ -183,7 +193,7 @@ function DotYearGrid({ user }: { user: User }) {
 
     setStatus("saving");
     const run = saveChain.current.then(() =>
-      upsertYearMoods(createClient(), user.id, year, next),
+      local ? saveLocalMoods(year, next) : upsertYearMoods(createClient(), user.id, year, next),
     );
     saveChain.current = run.catch(() => {});
     run.then(
@@ -192,15 +202,12 @@ function DotYearGrid({ user }: { user: User }) {
     );
   }
 
-  async function signOut() {
-    await createClient().auth.signOut();
-  }
-
   async function deleteData() {
     setDeleteError(null);
     try {
-      await deleteAllMoods(createClient(), user.id);
-      await signOut();
+      if (local) await clearLocalMoods();
+      else await deleteAllMoods(createClient(), user.id);
+      await onSignOut();
     } catch {
       setDeleteError("Could not delete your data. Try again.");
     }
@@ -227,9 +234,26 @@ function DotYearGrid({ user }: { user: User }) {
         aria-pressed={isSelected}
         disabled={future}
         onClick={() => tapDot(i)}
-        className="aspect-square rounded-full border transition-transform active:scale-90 disabled:opacity-35"
+        className="relative aspect-square rounded-full border transition-transform active:scale-90 disabled:opacity-35"
         style={style}
-      />
+      >
+        {monthStarts?.has(i) && (
+          <>
+            <span
+              className="pointer-events-none absolute -top-3.5 left-0 text-[9px] leading-none text-muted-foreground/70"
+              aria-hidden
+            >
+              {monthStarts.get(i)}
+            </span>
+            {i > 0 && (
+              <span
+                className="pointer-events-none absolute -left-1 -top-[20%] h-[140%] w-px rotate-[20deg] bg-muted-foreground/40"
+                aria-hidden
+              />
+            )}
+          </>
+        )}
+      </button>
     );
   }
 
@@ -251,7 +275,7 @@ function DotYearGrid({ user }: { user: User }) {
             ))}
           </select>
           <ThemeToggle />
-          <Button type="button" variant="ghost" size="sm" onClick={signOut}>
+          <Button type="button" variant="ghost" size="sm" onClick={onSignOut}>
             Sign out
           </Button>
         </div>
@@ -322,28 +346,14 @@ function DotYearGrid({ user }: { user: User }) {
         <p className="text-sm text-destructive">Could not load {year}. Try refreshing.</p>
       ) : !moods ? (
         <SkeletonGrid />
-      ) : view === "grid" ? (
+      ) : (
         <div
-          className="grid gap-1.5"
+          className={`grid gap-x-1.5 ${view === "months" ? "gap-y-4 pt-3.5" : "gap-y-1.5"}`}
           style={{ gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))` }}
           role="group"
           aria-label={`${year} mood grid`}
         >
           {moods.map((_, i) => dot(i))}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-1.5" role="group" aria-label={`${year} moods by month`}>
-          {monthRows(year).map((r) => (
-            <div key={r.label} className="flex items-center gap-2">
-              <span className="w-7 shrink-0 text-[11px] text-muted-foreground">{r.label}</span>
-              <div
-                className="grid flex-1 gap-[3px]"
-                style={{ gridTemplateColumns: "repeat(31, minmax(0, 1fr))" }}
-              >
-                {Array.from({ length: r.end - r.start }, (_, k) => dot(r.start + k))}
-              </div>
-            </div>
-          ))}
         </div>
       )}
 
@@ -398,11 +408,7 @@ function DotYearGrid({ user }: { user: User }) {
 
             <ColorWheel
               value={draft}
-              indicator={indicator}
-              onPick={(colour, ind) => {
-                setDraft(colour);
-                setIndicator(ind);
-              }}
+              onPick={setDraft}
             />
 
             <div className="flex w-full flex-col gap-2">
@@ -414,10 +420,7 @@ function DotYearGrid({ user }: { user: User }) {
                   type="button"
                   variant="outline"
                   className="flex-1"
-                  onClick={() => {
-                    setDraft(null);
-                    setIndicator(null);
-                  }}
+                  onClick={() => setDraft(null)}
                 >
                   Clear
                 </Button>

@@ -50,49 +50,23 @@ export function monthRows(year: number): MonthRow[] {
   });
 }
 
-/** Must match the CSS `conic-gradient` stops so swatch ≡ colour under the handle. */
 export const WHEEL_SAT = 0.85;
 export const WHEEL_LIGHT = 0.48;
-export const WHEEL_INNER = 0.22;
+/** Donut hole as a fraction of the wheel radius; the swatch fills exactly this. */
+export const WHEEL_INNER = 0.6;
 
-export type WheelPick = { colour: string; x: number; y: number };
-
-/** Hue wheel ring → colour + indicator (% of box). Centre is ignored (swatch). */
-export function pickFromWheelPoint(
-  dx: number,
-  dy: number,
-  radius: number,
-): WheelPick | null {
-  const dist = Math.hypot(dx, dy);
-  if (dist < radius * WHEEL_INNER || dist > radius) return null;
-  const angle = Math.atan2(dy, dx);
-  const hue = (((angle * 180) / Math.PI + 90) % 360 + 360) % 360;
-  const r = dist / radius;
-  return {
-    colour: hslToHex(hue, WHEEL_SAT, WHEEL_LIGHT),
-    x: 50 + Math.cos(angle) * r * 50,
-    y: 50 + Math.sin(angle) * r * 50,
-  };
+/** Angle of a point around the wheel centre: 0 at the top, clockwise, 0–359.x. */
+export function hueFromPoint(dx: number, dy: number): number {
+  const deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
+  return ((deg % 360) + 360) % 360;
 }
 
-/** Place the wheel indicator for an existing hex (hue only; mid-ring). */
-export function indicatorFromColour(hex: string): { x: number; y: number } | null {
-  const hsl = hexToHsl(hex);
-  if (!hsl) return null;
-  const angle = ((hsl.h - 90) * Math.PI) / 180;
-  const r = (WHEEL_INNER + 1) / 2;
-  return {
-    x: 50 + Math.cos(angle) * r * 50,
-    y: 50 + Math.sin(angle) * r * 50,
-  };
+export function colourFromHue(hue: number): string {
+  return hslToHex(hue, WHEEL_SAT, WHEEL_LIGHT);
 }
 
-export function wheelGradientCss(): string {
-  const stops = Array.from({ length: 37 }, (_, i) => {
-    const h = i * 10;
-    return `hsl(${h} ${WHEEL_SAT * 100}% ${WHEEL_LIGHT * 100}%)`;
-  });
-  return `conic-gradient(from -90deg, ${stops.join(", ")})`;
+export function hueOf(hex: string): number | null {
+  return hexToHsl(hex)?.h ?? null;
 }
 
 function hslToHex(h: number, s: number, l: number): string {
