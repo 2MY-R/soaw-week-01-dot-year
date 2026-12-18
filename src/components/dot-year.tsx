@@ -300,7 +300,9 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
                 }}
                 aria-hidden
               />
-              <span className="text-sm">{selectedMood ? "Coloured" : "No colour"}</span>
+              <span className={selectedMood ? "font-mono text-sm uppercase" : "text-sm"}>
+                {selectedMood ?? "No colour"}
+              </span>
             </p>
             <Button
               type="button"
