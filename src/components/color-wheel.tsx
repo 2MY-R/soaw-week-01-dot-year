@@ -110,7 +110,7 @@ export function ColorWheel({
       onPointerMove={(e) => {
         if (e.buttons === 1) handlePointer(e);
       }}
-      className="relative size-44 cursor-crosshair touch-none rounded-full shadow-sm ring-1 ring-stone-300"
+      className="relative size-44 cursor-crosshair touch-none rounded-full shadow-sm ring-1 ring-border"
       style={{ width: CSS_SIZE, height: CSS_SIZE }}
     >
       <canvas
@@ -119,10 +119,10 @@ export function ColorWheel({
         aria-hidden
       />
       <div
-        className="pointer-events-none absolute rounded-full border border-stone-300 shadow-inner"
+        className="pointer-events-none absolute rounded-full border border-dot-border shadow-inner"
         style={{
           inset: `${WHEEL_INNER * 100}%`,
-          backgroundColor: value ?? "#e7e5e4",
+          backgroundColor: value ?? "var(--dot-empty)",
         }}
         aria-hidden
       />

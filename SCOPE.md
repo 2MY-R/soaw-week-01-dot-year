@@ -24,9 +24,21 @@ The stripped-back path you build first. It must be shippable on its own if the w
 
 - Sign out and sign back in as the same person, and the colours are still there.
 
+## Beta (v1.0) - private beta for friends
+
+- Year select: every year from the sign-up year to the current year.
+- Tap a dot to inspect it; a "Colour this day" action (or tapping the selected dot again) opens the wheel.
+- Today ring; future days in the current year are disabled.
+- Grid / Months view toggle, remembered per device.
+- Light / dark / system theme, remembered per device; empty dots readable in both.
+- Sign-in explainer with example grid and privacy line; link-preview image, manifest and icon.
+- "Saving… / Saved" status; no save right after load.
+- Export shares the image on phones (download fallback), in the active view and theme, with no link.
+- Resend code with cooldown, friendlier errors, skeleton loading.
+- Delete my data (mood rows), privacy line, Vercel Web Analytics.
+
 ## Explicitly NOT this week
 
-- More than one year.
 - Words on a day.
 - Stats, or a second screen.
 - A link that opens someone else's grid.
@@ -36,9 +48,10 @@ The stripped-back path you build first. It must be shippable on its own if the w
 ## Parked ideas
 
 - Accounts polish and streaks, after this path is solid.
-- Picking a year other than the current one.
-- Custom mood names and colours.
-- A 366th dot for leap years.
+- Custom mood names and colours (mood palette + legend).
+- A 366th dot for leap years (needed before 1 Jan 2028).
+- Deleting the auth user itself (needs the service role key).
+- Sync conflicts across devices (last save wins).
 - Anything beyond one saved image.
 - Claiming colours made before sign-in.
 

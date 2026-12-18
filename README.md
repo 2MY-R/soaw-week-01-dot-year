@@ -1,13 +1,18 @@
 # Dot Year
 
-A phone page of 365 dots for this calendar year. Sign in with a 6-digit email code, tap a day to colour its mood, then save the grid as an image. Colours sync for your account.
+A phone page of 365 dots for your year. Sign in with an email code, tap a day to inspect it, tap again (or "Colour this day") to colour its mood, then save or share the grid as an image. Colours sync for your account.
+
+- Pick any year from the one you signed up in to now.
+- Grid or Months layout, and Light / Dark / Auto theme (both remembered per device).
+- Today is ringed; future days are locked.
+- "Delete my data" removes every saved colour.
 
 **Live:** https://soaw-week-01-dot-year.vercel.app
 
 ## Setup
 
 1. Create a Supabase project (or use the existing `dot-year` project).
-2. Run the SQL in [`supabase/migrations/20261217140000_year_moods.sql`](supabase/migrations/20261217140000_year_moods.sql) in the SQL editor (already applied on the hosted project).
+2. Run the SQL files in [`supabase/migrations/`](supabase/migrations/) in order in the SQL editor (already applied on the hosted project).
 3. Auth → [URL Configuration](https://supabase.com/dashboard/project/gfxfvkfbnatbirswavqn/auth/url-configuration):
    - **Local:** Site URL `http://localhost:3000`
    - **Production:** Site URL `https://soaw-week-01-dot-year.vercel.app`
@@ -48,4 +53,4 @@ Set the same two variables in the Vercel project (Production + Preview).
 
 ## Deploy
 
-Production deploys from `main` on Vercel.
+Production deploys from `main` on Vercel. Page views use Vercel Web Analytics: enable it under the project's Analytics tab.
