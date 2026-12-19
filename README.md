@@ -1,4 +1,4 @@
-# Dot Year
+# ColrYr
 
 A phone page of 365 dots for your year. Sign in with an email code, tap a day to inspect it, tap again (or "Colour this day") to colour its mood, then save or share the grid as an image. Colours sync for your account.
 
@@ -24,7 +24,7 @@ A phone page of 365 dots for your year. Sign in with an email code, tap a day to
    2. Create an API key (Sending access).
    3. Supabase → Authentication → Email → SMTP Settings:
       - Host `smtp.resend.com`, Port `465`, User `resend`, Pass = API key
-      - Sender e.g. `Dot Year <noreply@your-domain.com>`
+      - Sender e.g. `ColrYr <noreply@your-domain.com>`
    4. Raise the email rate limit under Authentication → Rate Limits (Dashboard sets ~30/hour when SMTP is enabled).
    5. Edit **Magic Link** and **Confirm sign up** templates so the body includes the code, e.g. `Your code is {{ .Token }}` (drop the clickable link if you want code-only).
 5. Copy `.env.example` to `.env.local` and fill in the project URL and anon key.

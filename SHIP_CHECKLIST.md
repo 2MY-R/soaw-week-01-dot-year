@@ -1,4 +1,4 @@
-# Ship Checklist - Week 01: Dot Year
+# Ship Checklist - Week 01: ColrYr
 
 Work through the week. Ship by Sunday evening. Rule: **ship whatever works.**
 

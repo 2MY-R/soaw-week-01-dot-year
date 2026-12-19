@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Dot Year",
-    short_name: "Dot Year",
+    name: "ColrYr",
+    short_name: "ColrYr",
     description: "Your year in 365 dots. Colour each day by how it felt.",
     start_url: "/",
     display: "standalone",

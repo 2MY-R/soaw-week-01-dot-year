@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Dot Year: a year of moods in 365 coloured dots";
+export const alt = "ColrYr: a year of moods in 365 coloured dots";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -28,7 +28,7 @@ export default function Image() {
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 20, width: 420 }}>
-          <div style={{ fontSize: 88, fontWeight: 700 }}>Dot Year</div>
+          <div style={{ fontSize: 88, fontWeight: 700 }}>ColrYr</div>
           <div style={{ fontSize: 34, color: "#57534e" }}>
             Your year in 365 dots. Colour each day by how it felt.
           </div>
