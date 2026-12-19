@@ -16,11 +16,11 @@ const sourceSans = Source_Sans_3({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://soaw-week-01-dot-year.vercel.app"),
-  title: "Dot Year",
+  title: "ColrYr",
   description:
     "A private year in 365 dots. Tap a day, colour how it felt, and save the whole year as an image.",
   openGraph: {
-    title: "Dot Year",
+    title: "ColrYr",
     description: "A private year in 365 dots. Colour each day by how it felt.",
   },
 };

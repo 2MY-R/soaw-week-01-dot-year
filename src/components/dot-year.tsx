@@ -144,7 +144,7 @@ export function DotYear() {
   if (!supabaseConfigured()) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-2 px-4 py-6">
-        <p className="font-heading text-3xl font-semibold tracking-tight">Dot Year</p>
+        <p className="font-heading text-3xl font-semibold tracking-tight">ColrYr</p>
         <p className="text-sm text-muted-foreground">
           Add <code className="text-foreground">NEXT_PUBLIC_SUPABASE_URL</code> and{" "}
           <code className="text-foreground">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> to{" "}
@@ -158,7 +158,7 @@ export function DotYear() {
   if (user === undefined) {
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
-        <p className="font-heading text-3xl font-semibold tracking-tight">Dot Year</p>
+        <p className="font-heading text-3xl font-semibold tracking-tight">ColrYr</p>
         <SkeletonGrid />
       </div>
     );
@@ -348,7 +348,7 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-6">
       <header className="flex items-center justify-between gap-2">
-        <p className="font-heading text-3xl font-semibold tracking-tight">Dot Year</p>
+        <p className="font-heading text-3xl font-semibold tracking-tight">ColrYr</p>
         <div className="flex flex-wrap items-center justify-end gap-1">
           <div className="flex items-center gap-1" role="group" aria-label="Year">
             {years.slice(0, 2).map((y) => (

@@ -128,7 +128,7 @@ export async function exportImage(opts: {
   ctx.textAlign = "center";
   ctx.fillStyle = ink.fg;
   ctx.font = `600 ${titlePx}px ${heading}`;
-  ctx.fillText(`Dot Year · ${periodTitle(view, year, anchor)}`, f.w / 2, f.top - titlePx * 0.9);
+  ctx.fillText(`ColrYr · ${periodTitle(view, year, anchor)}`, f.w / 2, f.top - titlePx * 0.9);
 
   const cellX = (col: number) => left + col * (dot + gap);
   const rowY = (row: number) => top + row * (dot + rowGap);
@@ -180,7 +180,7 @@ export async function exportImage(opts: {
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) return;
-  const name = `dot-year-${periodTitle(view, year, anchor).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${format}.png`;
+  const name = `colryr-${periodTitle(view, year, anchor).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${format}.png`;
 
   if (f.print) {
     printImage(blob, f.print);
@@ -190,7 +190,7 @@ export async function exportImage(opts: {
   const file = new File([blob], name, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: "Dot Year" });
+      await navigator.share({ files: [file], title: "ColrYr" });
       return;
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return;
@@ -213,11 +213,11 @@ function printImage(blob: Blob, size: string) {
   const url = URL.createObjectURL(blob);
   const w = window.open("", "_blank");
   if (!w) {
-    download(blob, "dot-year-print.png");
+    download(blob, "colryr-print.png");
     return;
   }
   w.document.write(
-    `<!doctype html><title>Dot Year</title><style>@page{size:${size};margin:0}html,body{margin:0}img{display:block;width:100%;height:100vh;object-fit:contain}</style>` +
+    `<!doctype html><title>ColrYr</title><style>@page{size:${size};margin:0}html,body{margin:0}img{display:block;width:100%;height:100vh;object-fit:contain}</style>` +
       `<img src="${url}" onload="setTimeout(function(){print()},150)">`,
   );
   w.document.close();

@@ -106,7 +106,7 @@ export function SignIn({
     <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 py-6">
       <header className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <p className="font-heading text-3xl font-semibold tracking-tight">Dot Year</p>
+          <p className="font-heading text-3xl font-semibold tracking-tight">ColrYr</p>
           <p className="text-sm text-muted-foreground">
             Your year in 365 dots. Tap a day, colour how it felt, and save the whole year as an
             image.

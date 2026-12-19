@@ -1,4 +1,4 @@
-# Week 01 - Dot Year
+# Week 01 - ColrYr
 **Type:** web   **Repo:** soaw-week-01-dot-year
 
 This is the PRD. Agree it in conversation before building. If the pitch or "First prod MVP" is empty, stop.
