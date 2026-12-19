@@ -46,6 +46,12 @@ The stripped-back path you build first. It must be shippable on its own if the w
 - Recent colours as one-tap chips in the colour dialog.
 - Export formats: Story 9:16, phone Lock Screen, Square post, Print / save as PDF (A4 or Letter). Each uses the current view, period and labels.
 
+## v1.2 - quick wins
+
+- Tapping a dot never moves the grid: the day panel keeps a fixed slot above it.
+- One-tap "Colour today" when today has no colour yet.
+- Retry for a failed save (re-sends the last grid) and a failed load.
+
 ## Explicitly NOT this week
 
 - Words on a day.
