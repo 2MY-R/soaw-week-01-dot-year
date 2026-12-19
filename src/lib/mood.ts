@@ -40,6 +40,109 @@ export function isFutureDay(year: number, index: number, now: Date): boolean {
 
 export type MonthRow = { label: string; start: number; end: number };
 
+export type View = "year" | "month" | "week" | "day";
+export const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const dateOf = (year: number, index: number) => new Date(year, 0, index + 1);
+const inYear = (i: number) => i >= 0 && i < YEAR_DAYS;
+
+/** 0 = Monday … 6 = Sunday. */
+export function weekdayOf(year: number, index: number): number {
+  return (dateOf(year, index).getDay() + 6) % 7;
+}
+
+/** Calendar cells for a month, Monday-first; null pads the first and last week. */
+export function monthCells(year: number, month: number): (number | null)[] {
+  const { start, end } = monthRows(year)[month];
+  const cells: (number | null)[] = Array(weekdayOf(year, start)).fill(null);
+  for (let i = start; i < end; i++) cells.push(i);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
+
+/** Mon..Sun around `index`; days outside this year are null. */
+export function weekCells(year: number, index: number): (number | null)[] {
+  const monday = index - weekdayOf(year, index);
+  return Array.from({ length: 7 }, (_, d) => (inYear(monday + d) ? monday + d : null));
+}
+
+/** Next/previous period's anchor day, or null at the year's edge. */
+export function shiftAnchor(view: View, year: number, index: number, dir: 1 | -1): number | null {
+  if (view === "month") {
+    const month = dateOf(year, index).getMonth() + dir;
+    if (month < 0 || month > 11) return null;
+    return monthRows(year)[month].start;
+  }
+  const next = index + dir * (view === "week" ? 7 : view === "day" ? 1 : 0);
+  return view !== "year" && inYear(next) ? next : null;
+}
+
+export function periodTitle(view: View, year: number, index: number): string {
+  const d = dateOf(year, index);
+  const long = (x: Date) =>
+    `${x.getDate()} ${x.toLocaleDateString("en-GB", { month: "short" })} ${x.getFullYear()}`;
+  if (view === "year") return String(year);
+  if (view === "month") return d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  if (view === "week") return `Week of ${long(new Date(year, 0, index + 1 - weekdayOf(year, index)))}`;
+  return `${WEEKDAYS[weekdayOf(year, index)]} ${long(d)}`;
+}
+
+export function yearStats(
+  moods: Mood[],
+  year: number,
+  now: Date,
+): { filled: number; percentFilled: number; percentRemaining: number } {
+  const filled = moods.filter(Boolean).length;
+  const current = now.getFullYear();
+  const passed = year < current ? YEAR_DAYS : year > current ? 0 : todayIndex(year, now) + 1;
+  return {
+    filled,
+    // Share of the days so far (today included) that have a colour.
+    percentFilled: passed ? Math.round((filled / passed) * 100) : 0,
+    percentRemaining: Math.round(((YEAR_DAYS - passed) / YEAR_DAYS) * 100),
+  };
+}
+
+export type Marks = "none" | "months" | "quarters" | "halves" | "weeks" | "days";
+
+function isoWeek(year: number, index: number): number {
+  // ISO weeks belong to the year of their Thursday.
+  const thursday = new Date(year, 0, index + 1 + 3 - weekdayOf(year, index));
+  const jan1 = new Date(thursday.getFullYear(), 0, 1);
+  return Math.floor(Math.round((thursday.getTime() - jan1.getTime()) / 86_400_000) / 7) + 1;
+}
+
+/** Day index -> short text drawn inside that dot in the year view. */
+export function yearMarks(kind: Marks, year: number): Map<number, string> {
+  const rows = monthRows(year);
+  if (kind === "months") return new Map(rows.map((r) => [r.start, r.label[0]]));
+  if (kind === "quarters") return new Map([0, 3, 6, 9].map((m, q) => [rows[m].start, `Q${q + 1}`]));
+  if (kind === "halves") return new Map([[rows[0].start, "H1"], [rows[6].start, "H2"]]);
+  const marks = new Map<number, string>();
+  for (let i = 0; i < YEAR_DAYS; i++) {
+    if (kind === "days") marks.set(i, String(i + 1));
+    else if (kind === "weeks" && (i === 0 || weekdayOf(year, i) === 0)) marks.set(i, String(isoWeek(year, i)));
+  }
+  return marks;
+}
+
+/** Black or white, whichever reads better on top of `hex`. */
+export function inkOn(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const brightness = ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
+  return brightness >= 150 ? "#000000" : "#ffffff";
+}
+
+/** Distinct colours, most recently dated first. */
+export function recentColours(moods: Mood[], limit: number): string[] {
+  const out: string[] = [];
+  for (let i = moods.length - 1; i >= 0 && out.length < limit; i--) {
+    const m = moods[i];
+    if (m && !out.includes(m)) out.push(m);
+  }
+  return out;
+}
+
 /** Index ranges [start, end) per month, clamped to the 365-dot year. */
 export function monthRows(year: number): MonthRow[] {
   return Array.from({ length: 12 }, (_, m) => {
