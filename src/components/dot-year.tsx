@@ -183,6 +183,7 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
   const [year, setYear] = useState(years[0]);
   const [loaded, setLoaded] = useState<{ year: number; moods: Mood[] } | null>(null);
   const [loadFailedYear, setLoadFailedYear] = useState<number | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [selected, setSelected] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
@@ -200,7 +201,11 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
   const moods = loaded?.year === year ? loaded.moods : null;
   const today = todayIndex(year, now);
   const parts = selected !== null ? dayParts(year, selected) : null;
-  const selectedMood = selected !== null && moods ? moods[selected] : null;
+  // The panel shows the selected day, else today (when viewing the current year).
+  const panelDay = selected ?? (today >= 0 ? today : null);
+  const panelParts = panelDay !== null ? dayParts(year, panelDay) : null;
+  const panelMood = panelDay !== null && moods ? moods[panelDay] : null;
+  const colourToday = panelDay === today && moods !== null && !panelMood;
   // Month/Week/Day follow the selected day, else today, else 1 Jan.
   const anchor = selected ?? (today >= 0 ? today : 0);
   const stats = moods ? yearStats(moods, year, now) : null;
@@ -218,7 +223,7 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     return () => {
       cancelled = true;
     };
-  }, [year, user.id, local]);
+  }, [year, user.id, local, reloadKey]);
 
   useEffect(() => {
     if (!editing) return;
@@ -276,7 +281,10 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
     next[selected] = draft;
     setLoaded({ year, moods: next });
     setEditing(false);
+    persist(next);
+  }
 
+  function persist(next: Mood[]) {
     setStatus("saving");
     const run = saveChain.current.then(() =>
       local ? saveLocalMoods(year, next) : upsertYearMoods(createClient(), user.id, year, next),
@@ -382,39 +390,48 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
         </p>
       )}
 
-      {parts && (
-        <div className="flex flex-col items-center gap-1.5 text-center">
-          <p
-            className="font-heading text-6xl font-semibold tracking-tight"
-            style={{ color: selectedMood ?? undefined }}
-          >
-            {parts.day}
-          </p>
-          <p className="flex items-center gap-2 text-base text-muted-foreground">
-            {parts.date}
-            <span
-              className="inline-block size-3 rounded-full border"
-              style={{
-                backgroundColor: selectedMood ?? "var(--dot-empty)",
-                borderColor: selectedMood ? "transparent" : "var(--dot-border)",
-              }}
-              aria-hidden
-            />
-            <span className={selectedMood ? "font-mono text-sm uppercase" : "text-sm"}>
-              {selectedMood ?? "No colour"}
-            </span>
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!moods}
-            onClick={() => openWheel(selected!)}
-          >
-            Colour this day
-          </Button>
-        </div>
-      )}
+      {/* Fixed-height slot so selecting a day never pushes the grid under your finger. */}
+      <div className="flex h-14 items-center gap-3">
+        {panelParts ? (
+          <>
+            <p
+              className="w-16 font-heading text-4xl font-semibold tracking-tight tabular-nums"
+              style={{ color: panelMood ?? undefined }}
+            >
+              {panelParts.day}
+            </p>
+            <div className="flex min-w-0 flex-1 flex-col text-sm text-muted-foreground">
+              <span className="text-foreground">
+                {panelDay === today ? `Today, ${panelParts.date}` : panelParts.date}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span
+                  className="inline-block size-2.5 rounded-full border"
+                  style={{
+                    backgroundColor: panelMood ?? "var(--dot-empty)",
+                    borderColor: panelMood ? "transparent" : "var(--dot-border)",
+                  }}
+                  aria-hidden
+                />
+                <span className={panelMood ? "font-mono text-xs uppercase" : "text-xs"}>
+                  {panelMood ?? "No colour"}
+                </span>
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant={colourToday ? "default" : "outline"}
+              size="sm"
+              disabled={!moods}
+              onClick={() => openWheel(panelDay!)}
+            >
+              {colourToday ? "Colour today" : "Colour this day"}
+            </Button>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Tap a day to see it.</p>
+        )}
+      </div>
 
       <div className="flex items-center justify-between gap-2">
         <div className="flex rounded-lg border border-border p-0.5" role="group" aria-label="View">
@@ -433,8 +450,17 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
           ))}
         </div>
         {status === "error" && (
-          <p className="text-xs text-destructive" role="status">
-            Could not save. Check your connection.
+          <p className="flex items-center gap-1 text-xs text-destructive" role="status">
+            Could not save.
+            <Button
+              type="button"
+              variant="link"
+              size="xs"
+              className="h-auto p-0 text-destructive"
+              onClick={() => moods && persist(moods)}
+            >
+              Retry
+            </Button>
           </p>
         )}
       </div>
@@ -466,7 +492,20 @@ function DotYearGrid({ user, onSignOut }: { user: User; onSignOut: () => Promise
       )}
 
       {loadFailedYear === year ? (
-        <p className="text-sm text-destructive">Could not load {year}. Try refreshing.</p>
+        <p className="flex items-center gap-2 text-sm text-destructive">
+          Could not load {year}.
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setLoadFailedYear(null);
+              setReloadKey((k) => k + 1);
+            }}
+          >
+            Retry
+          </Button>
+        </p>
       ) : !moods ? (
         <SkeletonGrid />
       ) : (
